@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { setTimeout } from 'node:timers/promises'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from '@playwright/test'
+
+const base = process.env.GRAPH_DEMO_URL ?? 'http://127.0.0.1:5188'
+const server = process.env.GRAPH_DEMO_URL ? null : spawn(process.execPath, [
+  fileURLToPath(import.meta.resolve('vite/package.json')).replace(/package\.json$/, 'bin/vite.js'),
+  'preview', '--host', '127.0.0.1', '--port', '5188', '--strictPort',
+], { stdio: 'inherit' })
+
+let browser
+try {
+  const deadline = Date.now() + 10000
+  for (;;) {
+    if (await fetch(base).then(response => response.ok, () => false)) break
+    if (Date.now() >= deadline) throw new Error('Demo preview failed to start')
+    await setTimeout(100)
+  }
+
+  browser = await chromium.launch({
+    args: process.platform === 'darwin' ? ['--enable-gpu', '--use-angle=metal'] : ['--enable-unsafe-swiftshader'],
+  })
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 660 }, { width: 320, height: 480 }]) {
+    const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500 })
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(base)
+    await page.getByRole('heading', { name: 'Atlas Checkout' }).waitFor()
+    const graph = page.getByRole('region', { name: 'Interactive graph' })
+    const settings = page.getByRole('button', { name: 'Graph settings' })
+    const sidebar = page.locator('#graph-configuration')
+    assert.equal(await sidebar.isVisible(), false)
+    assert.equal(await page.locator('main').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(0, 0, 0)')
+    assert.equal(await graph.evaluate(element => element.clientWidth), viewport.width)
+    assert.ok(await graph.evaluate(element => element.clientHeight) > viewport.height * .8)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width)
+
+    await page.getByText('482 nodes visible', { exact: true }).waitFor()
+    await page.getByText('Arranging graph…').waitFor({ state: 'hidden' })
+    if (process.env.GRAPH_SCREENSHOT_DIR) {
+      await page.screenshot({ path: join(process.env.GRAPH_SCREENSHOT_DIR, `dark-${viewport.width}.png`) })
+    }
+    await page.getByRole('button', { name: 'Use light theme' }).click()
+    assert.equal(await page.locator('main').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)')
+    await page.reload()
+    await page.getByRole('button', { name: 'Use dark theme' }).waitFor()
+    await page.getByText('482 nodes visible', { exact: true }).waitFor()
+    await page.getByText('Arranging graph…').waitFor({ state: 'hidden' })
+    const canvas = graph.locator('canvas').first()
+    assert.ok(await canvas.isVisible())
+    if (process.env.GRAPH_SCREENSHOT_DIR) {
+      await page.screenshot({ path: join(process.env.GRAPH_SCREENSHOT_DIR, `light-${viewport.width}.png`) })
+    }
+
+    await settings.click()
+    await page.getByRole('checkbox', { name: 'Show attribute nodes', exact: true }).check()
+    await page.getByText('500 nodes visible', { exact: true }).waitFor()
+    await page.getByText('Filters', { exact: true }).click()
+    await page.getByRole('checkbox', { name: 'Show priority nodes', exact: true }).uncheck()
+    await page.getByText('496 nodes visible', { exact: true }).waitFor()
+    await page.getByLabel('Color by', { exact: true }).selectOption('priority')
+    await page.getByRole('button', { name: '2-hop links' }).click()
+    await page.keyboard.press('Escape')
+    assert.equal(await sidebar.isVisible(), false)
+    await page.getByRole('button', { name: 'Switch to 2D' }).click()
+    await page.getByText('Clustered force layout', { exact: true }).waitFor({ state: 'attached' })
+    await page.getByRole('button', { name: 'Fit view' }).click()
+    await page.getByRole('button', { name: 'Groups and anomalies' }).click()
+    await page.getByRole('button', { name: /Experience/ }).click()
+    await page.getByRole('region', { name: 'Selection details' }).waitFor()
+    await page.getByRole('button', { name: 'Clear selection' }).click()
+    await page.getByLabel('Dataset', { exact: true }).selectOption('software')
+    await page.getByRole('heading', { name: 'Software dependencies' }).waitFor()
+    await page.getByRole('button', { name: 'Use dark theme' }).click()
+    await page.reload()
+    await page.getByRole('button', { name: 'Use light theme' }).waitFor()
+    assert.deepEqual(errors, [])
+    await page.close()
+    console.log(`PASS demo at ${viewport.width} × ${viewport.height}`)
+  }
+} finally {
+  await browser?.close()
+  server?.kill()
+}

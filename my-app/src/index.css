@@ -1,0 +1,15 @@
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  color-scheme: dark;
+  background: #000000;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root:has(.graph-demo[data-theme='light']) {
+  color-scheme: light;
+  background: #FFFFFF;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }

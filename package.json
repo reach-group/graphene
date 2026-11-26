@@ -1,0 +1,15 @@
+{
+  "name": "graphene-workspace",
+  "private": true,
+  "packageManager": "bun@1.4.4",
+  "workspaces": ["my-app", "lib/graphene"],
+  "scripts": {
+    "dev": "bun run --filter @graphene/graphene build && bun run --parallel --filter @graphene/graphene --filter graphene-demo dev",
+    "build": "bun run --filter @graphene/graphene build && bun run --filter graphene-demo build",
+    "typecheck": "bun run --filter @graphene/graphene build && bun run --filter @graphene/graphene typecheck && bun run --filter graphene-demo typecheck",
+    "lint": "bun run --filter @graphene/graphene lint && bun run --filter graphene-demo lint",
+    "test": "bun run --filter @graphene/graphene test && bun run --filter graphene-demo test",
+    "test:browser": "bun run build && bun run --filter @graphene/graphene test:browser && bun run --filter graphene-demo test:browser",
+    "benchmark": "bun run build && bun run --filter graphene-demo benchmark"
+  }
+}
