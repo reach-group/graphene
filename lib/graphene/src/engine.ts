@@ -82,6 +82,7 @@ export class GrapheneCore implements GraphHandle {
   private disposed = false
   private loading = new Map<string, AbortController>()
   private activities = new Map<string, ActivityEntry>()
+  private activityPausedAt: number | null = null
   private following: string | null = null
   private activityFrame: Array<RenderFrame['activity'][number]> = []
   private activeEffects: GraphEffects = {}
@@ -496,6 +497,7 @@ export class GrapheneCore implements GraphHandle {
       return
     }
     const started = performance.now()
+    const previousFrame = this.lastFrame || now
     const elapsed = this.lastFrame ? Math.max(1, Math.min(80, now - this.lastFrame)) : 16.7
     this.lastFrame = now
     if (this.settling) {
@@ -514,7 +516,7 @@ export class GrapheneCore implements GraphHandle {
       this.rebuild()
       if (!this.layoutSeeded) return
     }
-    this.prepareActivity(now, elapsed)
+    this.prepareActivity(now, elapsed, previousFrame)
     const effects = this.activeEffects
     this.input.step(elapsed, Boolean(effects.idleRotation && !this.following), Boolean(effects.transitions))
     const rendering = this.renderer.render({
@@ -552,11 +554,16 @@ export class GrapheneCore implements GraphHandle {
       edge.id === id || edge.members.includes(id))?.id ?? null
   }
 
-  private prepareActivity(now: number, delta: number) {
+  private prepareActivity(now: number, delta: number, previousFrame: number) {
+    const orbiting = this.input.orbiting
+    const activityTime = this.activityPausedAt ?? (orbiting ? previousFrame : now)
+    const resuming = !orbiting && this.activityPausedAt !== null
+    this.activityPausedAt = orbiting ? activityTime : null
     this.activityFrame.length = 0
     for (const [id, entry] of this.activities) {
       const { activity, started, duration } = entry
-      const progress = Math.max(0, (now - started) / duration)
+      const progress = Math.max(0, (activityTime - started) / duration)
+      if (resuming) entry.started += Math.max(0, now - Math.max(activityTime, started))
       if (progress >= 1) {
         this.activities.delete(id)
         if (this.following === id) this.following = null

@@ -29,7 +29,7 @@ export class GraphInteraction {
   private listeners = new AbortController()
   private keys = new Set<string>()
   private pointers = new Map<number, { x: number; y: number }>()
-  private gesture: { x: number; y: number; moved: boolean; button: number; hit: Pick } | null = null
+  private gesture: { x: number; y: number; moved: boolean; orbiting: boolean; button: number; hit: Pick } | null = null
   private pinchDistance = 0
   private lastTap: { time: number; x: number; y: number } | null = null
   private host: HTMLElement
@@ -66,6 +66,10 @@ export class GraphInteraction {
 
   get pressing() {
     return this.pointers.size > 0 || this.hasMovementKeys()
+  }
+
+  get orbiting() {
+    return this.dimension === '3d' && this.gesture?.orbiting === true
   }
 
   get state(): GraphCamera {
@@ -200,10 +204,11 @@ export class GraphInteraction {
     this.pointers.set(event.pointerId, point)
     this.goal = null
     if (this.pointers.size === 1) {
-      this.gesture = { ...point, moved: false, button: event.button, hit: this.callbacks.pick(point.x, point.y) }
+      this.gesture = { ...point, moved: false, orbiting: false, button: event.button, hit: this.callbacks.pick(point.x, point.y) }
     } else {
       if (this.gesture) {
         this.gesture.moved = true
+        this.gesture.orbiting = false
         this.gesture.hit = null
       }
       this.pinchDistance = 0
@@ -236,11 +241,13 @@ export class GraphInteraction {
     const dx = point.x - (gesture.moved ? previous.x : gesture.x)
     const dy = point.y - (gesture.moved ? previous.y : gesture.y)
     gesture.moved = true
+    gesture.orbiting = false
     if (gesture.hit?.kind === 'node' && gesture.button === 0 && !event.shiftKey) {
       this.callbacks.drag(gesture.hit.id, this.planeDelta(dx, dy))
     } else if (this.dimension === '2d' || event.shiftKey || gesture.button === 1) {
       this.target.sub(this.planeDelta(dx, dy))
     } else {
+      gesture.orbiting = true
       this.azimuth = (this.azimuth - dx * 0.006) % (Math.PI * 2)
       this.elevation = Math.max(-1.55, Math.min(1.55, this.elevation + dy * 0.006))
     }
