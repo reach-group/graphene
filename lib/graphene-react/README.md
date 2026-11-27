@@ -2,24 +2,19 @@
 
 Graphene renders interactive graphs in React or directly in the DOM. It uses Three.js for WebGL rendering, falls back to Canvas 2D, and uses a worker for layout. Its typed API supports incremental updates, hierarchy navigation, and caller-defined colors, sizing, grouping, and filtering. The React component mounts the interactive graph surface. Applications provide their own data, toolbars, panels, and theme controls.
 
-## Install in an external project
-
-From the Graphene source directory, build a package tarball. Then install it from your own project.
+## Installation
 
 ```sh
-# In the Graphene source directory
-bun install
-npm pack
-
-# In your consuming project
-npm install /absolute/path/to/graphene-graphene-0.1.0.tgz
+npm install @reach-group/graphene-react react@^19 react-dom@^19
+# For TypeScript React applications
+npm install -D @types/react@^19 @types/react-dom@^19
 ```
 
-The source package is named `@graphene/graphene`. If it is hosted in your registry, install it with `npm install @graphene/graphene` or `bun add @graphene/graphene` using that registry.
+Graphene uses React 19's ref-as-a-prop API. React and React DOM are optional peers so DOM-only consumers can install just `@reach-group/graphene-react` and use the `/core` entry. Three.js is installed as a runtime dependency. Both entry points provide ESM and CommonJS builds with TypeScript declarations.
 
-Three.js is installed as a runtime dependency. The React entry requires React 19. For a new React project, also install `react@^19`, `react-dom@^19` and, for TypeScript, the matching React type packages. The core entry works without those packages. Graphene exposes an ESM browser API. Use an ESM-capable bundler and create the graph after the DOM is available. In server-rendered applications, mount the React adapter in a client component.
+The graph surface requires a modern browser and mounts when the DOM is available. For server-rendered apps, mount the React adapter in a client component. WebGL rendering falls back to Canvas 2D when unavailable.
 
-The worker is bundled with Graphene, so consuming builds need no worker aliases or file-copying steps. A Content Security Policy can enable the worker with `worker-src 'self' blob:`. If worker startup or execution fails, Graphene computes the layout synchronously.
+The layout worker is bundled. A Content Security Policy can enable the worker with `worker-src 'self' blob:`. Graphene computes layouts synchronously if worker startup or execution fails.
 
 ## Quick start with React
 
@@ -27,8 +22,8 @@ Give the graph a host with a measurable width and height. The React adapter atta
 
 ```tsx
 import { useRef } from 'react'
-import { Graphene } from '@graphene/graphene'
-import type { GraphEdge, GraphHandle, GraphNode } from '@graphene/graphene'
+import { Graphene } from '@reach-group/graphene-react'
+import type { GraphEdge, GraphHandle, GraphNode } from '@reach-group/graphene-react'
 
 const nodes: GraphNode[] = [
   { id: 'services', label: 'Services', children: [{ id: 'api', label: 'API' }] },
@@ -74,8 +69,8 @@ export default function Explorer() {
 ```
 
 ```ts
-import { GrapheneCore } from '@graphene/graphene/core'
-import type { GraphOptions } from '@graphene/graphene/core'
+import { GrapheneCore } from '@reach-group/graphene-react/core'
+import type { GraphOptions } from '@reach-group/graphene-react/core'
 
 const options: GraphOptions = {
   nodes: [{ id: 'client', label: 'Client' }, { id: 'server', label: 'Server' }],
@@ -96,8 +91,8 @@ Treat input records as immutable after passing them to the engine. The model ind
 
 | Import | Exports |
 | --- | --- |
-| `@graphene/graphene` | `Graphene`, `GrapheneProps`, and the core exports |
-| `@graphene/graphene/core` | `GrapheneCore` and the core TypeScript types. This entry works without React. |
+| `@reach-group/graphene-react` | `Graphene`, `GrapheneProps`, and the core exports |
+| `@reach-group/graphene-react/core` | `GrapheneCore` and the core TypeScript types. This entry works without React. |
 
 | Type | Purpose |
 | --- | --- |
@@ -108,7 +103,7 @@ Treat input records as immutable after passing them to the engine. The model ind
 | `GraphAppearance`, `GraphAnomalyStyle`, `GraphEffects`, `GraphFilters` | Control styling, effects, grouping and visibility. |
 | `GraphHandle`, `GraphUpdate`, `GraphCamera`, `GraphActivity`, `GraphStats` | Type imperative controls, patches and diagnostics. |
 
-The [type declarations](src/types.ts) specify every core option. `GrapheneCore.configure(options)` accepts a complete `GraphOptions` object and updates an existing instance.
+The [public type definitions](https://github.com/reach-group/graphene/blob/master/lib/graphene-react/src/types.ts) specify every core option. `GrapheneCore.configure(options)` accepts a complete `GraphOptions` object and updates an existing instance.
 
 ## Configuration and visibility
 
@@ -164,8 +159,8 @@ Containment controls expansion and collapse through a single optional parent. Us
 | `onStats` | `(stats: GraphStats) => void`. Reports backend, visible counts, draw calls, frame timings and layout state. |
 
 ```tsx
-import { Graphene } from '@graphene/graphene'
-import type { GraphNode } from '@graphene/graphene'
+import { Graphene } from '@reach-group/graphene-react'
+import type { GraphNode } from '@reach-group/graphene-react'
 
 const roots: GraphNode[] = [{ id: 'services', label: 'Services', hasChildren: true }]
 
@@ -207,23 +202,30 @@ export default function LazyExplorer() {
 - Click to select. Ctrl, Command, or Shift-click a node to extend selection. Double-click or double-tap a node to focus and toggle its children.
 - With the surface focused, use WASD or arrows to move and Q/E for vertical movement in 3D. Shift speeds up movement. Use brackets to navigate containment, F or Home to fit, and Escape to clear selection.
 
+## Styling
+
+Set the graph's size through `style`, `className`, or a parent with a measurable width and height. The React host fills its parent by default and supplies the positioning, overflow, and touch styles the graph needs. The DOM API takes a sized host element. Use `theme` and `appearance` to style the canvas contents. No stylesheet import is required.
+
 ## Build, test and package
 
-From a standalone checkout of this directory, install development dependencies with `bun install` and run the following commands. Browser checks require Node.js and Chromium.
+Use Node.js 20.19+ in the 20.x line or 22.12+, and Bun for the unit tests. Install dependencies from the repository root with `bun install --frozen-lockfile`, then run the following from `lib/graphene-react`. In a standalone copy of the package source, you can install with `pnpm install --frozen-lockfile` or `npm install`.
 
 ```sh
-bun run typecheck
-bun run lint
-bun test
-bun run build
+npm run lint
+npm run typecheck
+npm test
+npm run build
 bunx playwright install chromium
-bun run test:browser
+npm run test:browser
+npm pack --dry-run
 npm pack
 ```
 
-The demo and library share a Bun workspace lockfile in this repository. In a standalone checkout, Bun generates a local lockfile. The build produces ESM bundles and matching declarations in `dist`. `npm pack` runs the build through `prepack` and ships the distributable files, package metadata and this README.
+The `prepack` lifecycle builds both module formats and their mapped declarations from a clean `dist` directory. Use `npm pack`, `bun pack` (an alias for `bun pm pack`), or `pnpm pack` to create the tarball. To try the unpublished build, install the resulting `reach-group-graphene-react-0.1.0.tgz` in a consuming project using `npm install /path/to/reach-group-graphene-react-0.1.0.tgz`.
 
-Library releases use the version in this directory’s `package.json`. Change it with `npm version patch --no-git-tag-version` (or `minor` or `major`), then pack the updated version. Refresh the root Bun lockfile with `bun install` when versioning within the workspace.
+## Licence
+
+Graphene is distributed under the [MIT licence](LICENSE). The package includes [third-party notices](THIRD_PARTY_NOTICES.md) for Three.js and the generated Vite worker wrapper.
 
 ## Verification
 

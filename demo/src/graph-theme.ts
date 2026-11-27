@@ -1,4 +1,4 @@
-import type { Theme } from '@graphene/graphene'
+import type { Theme } from '@reach-group/graphene-react'
 
 export type Mode = 'dark' | 'light'
 

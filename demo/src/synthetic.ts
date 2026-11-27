@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphNode } from '@graphene/graphene/core'
+import type { GraphEdge, GraphNode } from '@reach-group/graphene-react/core'
 
 export type Scenario = 'project' | 'software' | 'organization' | 'knowledge' | 'database' | 'business'
 export type Density = 'sparse' | 'dense'

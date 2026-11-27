@@ -1,0 +1,99 @@
+{
+  "name": "@reach-group/graphene-react",
+  "version": "0.1.0",
+  "description": "Interactive graph visualisation for React and the DOM",
+  "keywords": [
+    "react",
+    "graph",
+    "graph-visualization",
+    "webgl",
+    "canvas",
+    "threejs"
+  ],
+  "author": "Reach Group",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reach-group/graphene.git",
+    "directory": "lib/graphene-react"
+  },
+  "homepage": "https://github.com/reach-group/graphene/tree/master/lib/graphene-react#readme",
+  "bugs": {
+    "url": "https://github.com/reach-group/graphene/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./core": {
+      "import": {
+        "types": "./dist/core.d.ts",
+        "default": "./dist/core.js"
+      },
+      "require": {
+        "types": "./dist/cjs/core.d.ts",
+        "default": "./dist/core.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json && node scripts/prepare-declarations.mjs",
+    "dev": "vite build --watch --mode development",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "oxlint src tests scripts vite.config.ts",
+    "test": "bun test",
+    "test:browser": "node tests/run-browser.mjs",
+    "pack": "bun pm pack",
+    "prepack": "vite build --logLevel warn && tsc -p tsconfig.build.json && node scripts/prepare-declarations.mjs",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "oxlint": "^1.94.0",
+    "react": "^19.3.1",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "react-dom": "^19.3.1"
+  }
+}

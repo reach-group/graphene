@@ -10,7 +10,8 @@ export default defineConfig(({ mode }) => ({
         index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
         core: fileURLToPath(new URL('./src/core.ts', import.meta.url)),
       },
-      formats: ['es'],
+      formats: ['es', 'cjs'],
+      fileName: (format, entry) => `${entry}.${format === 'es' ? 'js' : 'cjs'}`,
     },
     rolldownOptions: {
       external: ['react', 'react/jsx-runtime', 'three'],

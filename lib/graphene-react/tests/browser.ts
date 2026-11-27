@@ -1,5 +1,5 @@
-import { GrapheneCore } from '@graphene/graphene/core'
-import type { GraphOptions, GraphStats } from '@graphene/graphene/core'
+import { GrapheneCore } from '@reach-group/graphene-react/core'
+import type { GraphOptions, GraphStats } from '@reach-group/graphene-react/core'
 
 const host = document.querySelector<HTMLElement>('#graph')!
 const nextFrame = () => new Promise<number>(requestAnimationFrame)

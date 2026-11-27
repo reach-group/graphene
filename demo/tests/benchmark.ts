@@ -1,5 +1,5 @@
-import { GrapheneCore } from '@graphene/graphene/core'
-import type { Dimension, GraphStats } from '@graphene/graphene/core'
+import { GrapheneCore } from '@reach-group/graphene-react/core'
+import type { Dimension, GraphStats } from '@reach-group/graphene-react/core'
 import { createSyntheticGraph } from '../src/synthetic'
 import type { Density, Scenario } from '../src/synthetic'
 

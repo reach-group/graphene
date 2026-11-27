@@ -52,7 +52,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         if: steps.master.outputs.current == 'true'
         with:
-          path: my-app/dist
+          path: demo/dist
 
   deploy:
     needs: build
