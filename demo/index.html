@@ -3,9 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Documentation and interactive examples for the Graphene React visualization and tree renderers." />
+    <meta name="description" content="Documentation and interactive examples for the Graphene React visualisation and tree renderers." />
+    <link rel="canonical" href="%SITE_URL%/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Graphene" />
+    <meta property="og:title" content="Graphene · Interactive graphs for React" />
+    <meta property="og:description" content="Interactive 2D and 3D graph visualisation for React and vanilla JavaScript, with live examples and a playground." />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:image" content="%SITE_URL%/og.webp" />
+    <meta property="og:image:type" content="image/webp" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Graphene: interactive 2D and 3D graph visualisation for React and JavaScript." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Graphene · Interactive graphs for React" />
+    <meta name="twitter:description" content="Interactive 2D and 3D graph visualisation for React and vanilla JavaScript, with live examples and a playground." />
+    <meta name="twitter:image" content="%SITE_URL%/og.webp" />
+    <meta name="twitter:image:alt" content="Graphene: interactive 2D and 3D graph visualisation for React and JavaScript." />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Graphene · Documentation and playground</title>
+    <script>
+      // Apply the stored or system theme before first paint so no page flashes the wrong mode.
+      (function () {
+        var mode
+        try { mode = localStorage.getItem('graphene-theme') } catch (error) {}
+        if (mode !== 'light' && mode !== 'dark') mode = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        document.documentElement.dataset.theme = mode
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

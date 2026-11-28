@@ -42,6 +42,7 @@ jobs:
         run: bun run build
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Check whether this commit is still on top of master
         id: master
         env:
