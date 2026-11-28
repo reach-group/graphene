@@ -24,13 +24,13 @@ try {
     args: process.platform === 'darwin' ? ['--enable-gpu', '--use-angle=metal'] : ['--enable-unsafe-swiftshader'],
   })
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 760 }]) {
-    const docs = await browser.newPage({ viewport, permissions: ['clipboard-read', 'clipboard-write'] })
+    const docs = await browser.newPage({ viewport, colorScheme: 'dark', permissions: ['clipboard-read', 'clipboard-write'] })
     await docs.goto(base)
     await docs.getByRole('heading', { name: 'Interactive graphs for React' }).waitFor()
     if (process.env.GRAPH_SCREENSHOT_DIR) {
       await docs.screenshot({ path: join(process.env.GRAPH_SCREENSHOT_DIR, `docs-${viewport.width}.png`) })
     }
-    const preview = docs.getByRole('region', { name: 'Visualization preview' })
+    const preview = docs.getByRole('region', { name: 'Visualisation preview' })
     await preview.locator('canvas').first().waitFor()
     await docs.getByRole('button', { name: '2D', exact: true }).click()
     assert.equal(await docs.getByRole('button', { name: '2D', exact: true }).getAttribute('aria-pressed'), 'true')
@@ -42,7 +42,7 @@ try {
     assert.equal(await docs.getByRole('button', { name: 'Horizontal', exact: true }).getAttribute('aria-pressed'), 'true')
     await docs.getByRole('button', { name: 'Copy install command' }).click()
     assert.match(await docs.evaluate(() => navigator.clipboard.readText()), /npm install @reach-group\/graphene-react/)
-    await docs.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'API reference' }).click()
+    await docs.getByRole('link', { name: 'Browse the API' }).click()
     await docs.getByRole('heading', { name: 'API reference' }).waitFor()
     assert.equal(await docs.evaluate(() => document.documentElement.scrollWidth), viewport.width)
     await docs.getByRole('link', { name: 'Open playground', exact: true }).click()
@@ -53,7 +53,7 @@ try {
     console.log(`PASS documentation with embedded previews at ${viewport.width}px`)
   }
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 660 }, { width: 320, height: 480 }]) {
-    const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500 })
+    const page = await browser.newPage({ viewport, colorScheme: 'dark', hasTouch: viewport.width < 500 })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(base + "#visualization")
@@ -73,7 +73,8 @@ try {
       await page.screenshot({ path: join(process.env.GRAPH_SCREENSHOT_DIR, `dark-${viewport.width}.png`) })
     }
     await page.getByRole('button', { name: 'Use light theme' }).click()
-    assert.equal(await page.locator('main').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)')
+    // The theme switch runs inside a view transition, so the DOM updates a frame later.
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('main')).backgroundColor === 'rgb(255, 255, 255)')
     await page.reload()
     await page.getByRole('button', { name: 'Use dark theme' }).waitFor()
     await page.getByText('482 nodes visible', { exact: true }).waitFor()
@@ -110,7 +111,7 @@ try {
     await page.close()
     console.log(`PASS demo at ${viewport.width} × ${viewport.height}`)
   }
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base + "#visualization")
@@ -123,7 +124,7 @@ try {
   await page.getByRole('checkbox', { name: 'Custom label content' }).uncheck()
   await label.waitFor({ state: 'detached' })
 
-  await page.getByRole('button', { name: 'Tree Graph' }).click()
+  await page.getByRole('navigation', { name: 'Demos' }).getByRole('link', { name: 'Tree Graph' }).click()
   const tree = page.getByRole('tree', { name: 'Hierarchy graph' })
   const root = tree.getByRole('treeitem', { name: 'Library', exact: true })
   const design = tree.getByRole('treeitem', { name: 'Design', exact: true })
@@ -145,8 +146,11 @@ try {
   await page.getByRole('checkbox', { name: 'Custom node content' }).check()
   await tree.getByText('8 entries', { exact: true }).first().waitFor()
   await page.getByRole('button', { name: 'Use light theme' }).click()
-  assert.equal(await tree.evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)')
-  await page.getByRole('button', { name: 'Visualization', exact: true }).click()
+  await tree.evaluate(element => new Promise(resolve => {
+    const check = () => getComputedStyle(element).backgroundColor === 'rgb(255, 255, 255)' ? resolve() : requestAnimationFrame(check)
+    check()
+  }))
+  await page.getByRole('navigation', { name: 'Demos' }).getByRole('link', { name: 'Visualisation' }).click()
   await page.getByRole('region', { name: 'Interactive graph' }).waitFor()
   assert.deepEqual(errors, [])
   await page.close()

@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import { TreeGraph } from '@reach-group/graphene-react/tree'
 import type { GraphViewportHandle, TreeDirection, TreeEdge, TreeModel, TreeNode, TreeNodeContext } from '@reach-group/graphene-react/tree'
-import { IconButton } from './IconButton'
-import { readMode, saveMode } from './graph-theme'
+import { DemoSwitch, IconButton, SelectField, SiteHeader, Switch } from './ui'
+import { treeThemes } from './graph-theme'
+import { useTheme } from './theme'
 
 const shelves = ['Design', 'Engineering', 'Research']
 const entries: TreeNode[] = [{ id: 'collection', label: 'Library', children: shelves, size: { w: 160, h: 54 } }]
@@ -14,7 +15,7 @@ for (const shelf of shelves) {
 const tree: TreeModel = { root: 'collection', nodes: new Map(entries.map(node => [node.id, node])) }
 const edges: readonly TreeEdge[] = [
   { id: 'review', source: 'Design', target: 'Engineering', directed: true },
-  { id: 'reference', source: 'Research', target: 'Engineering', color: '#7c83f6', dash: false, width: 2 },
+  { id: 'reference', source: 'Research', target: 'Engineering', color: '#d03339', dash: false, width: 2 },
 ]
 
 function customCard({ node, placement, detail, toggleable, toggle }: TreeNodeContext) {
@@ -22,14 +23,14 @@ function customCard({ node, placement, detail, toggleable, toggle }: TreeNodeCon
   if (detail === 'minimal') return <span className="graph-demo__label-dot" />
   return <>
     <span><strong>{node?.label}</strong>{detail === 'full' && <small className="tree-example__caption">{placement.childCount ? `${placement.childCount} entries` : 'Document'}</small>}</span>
-    {toggleable && <button type="button" className="graph-demo__button" aria-label={placement.expanded ? 'Collapse' : 'Expand'}
+    {toggleable && <button type="button" className="tree-example__toggle" aria-label={placement.expanded ? 'Collapse' : 'Expand'}
       onClick={event => { event.stopPropagation(); toggle() }}>{placement.expanded ? '−' : '+'}</button>}
   </>
 }
 
-export function TreeExample({ onVisualization }: { onVisualization(): void }) {
+export function TreeExample() {
   const [direction, setDirection] = useState<TreeDirection>('vertical')
-  const [theme, setTheme] = useState(readMode)
+  const theme = useTheme()
   const [motion, setMotion] = useState(true)
   const [wheel, setWheel] = useState(true)
   const [links, setLinks] = useState(false)
@@ -47,60 +48,60 @@ export function TreeExample({ onVisualization }: { onVisualization(): void }) {
     }
     return set
   }, [selected])
-  return <main className="graph-demo" data-theme={theme}>
-    <header className="graph-demo__header">
-      <a className="graph-demo__brand" href="#docs">Graphene</a>
-      <a className="graph-demo__docs-link" href="#docs">Documentation</a>
-      <button type="button" className="graph-demo__button" onClick={onVisualization}>Visualization</button>
-    </header>
+  const settingsButton = useRef<HTMLButtonElement>(null)
+  function closeSettings() {
+    setSettings(false)
+    settingsButton.current?.focus()
+  }
+  return <main className="graph-demo" onKeyDown={event => { if (event.key === 'Escape' && settings) closeSettings() }}>
+    <SiteHeader page="demo" />
     <div className="graph-demo__main">
       <aside className="graph-demo__sidebar" id="tree-configuration" aria-label="Tree configuration" hidden={!settings}>
         <header className="graph-demo__panel-header">
           <h2>Tree settings</h2>
-          <button className="graph-demo__close" type="button" aria-label="Close tree settings" onClick={() => setSettings(false)}>×</button>
+          <IconButton icon="close" label="Close tree settings" tip="none" onClick={closeSettings} />
         </header>
         <div className="graph-demo__section">
-          <div className="graph-demo__field">
-            <label htmlFor="tree-direction">Layout</label>
-            <select id="tree-direction" value={direction} onChange={event => setDirection(event.target.value as TreeDirection)}>
-              <option value="vertical">Vertical</option>
-              <option value="horizontal">Horizontal</option>
-            </select>
-          </div>
-          <div className="graph-demo__field">
-            <label htmlFor="tree-page-size">Children per branch</label>
-            <select id="tree-page-size" value={pageSize} onChange={event => setPageSize(Number(event.target.value))}>
-              {[2, 4, 8].map(size => <option key={size}>{size}</option>)}
-            </select>
-          </div>
+          <h2>Layout</h2>
+          <SelectField id="tree-direction" label="Layout" value={direction} onChange={setDirection}
+            choices={[{ value: 'vertical', label: 'Vertical' }, { value: 'horizontal', label: 'Horizontal' }]} />
+          <SelectField id="tree-page-size" label="Children per branch" value={pageSize} onChange={setPageSize}
+            choices={[2, 4, 8].map(size => ({ value: size, label: String(size) }))} />
         </div>
         <div className="graph-demo__section">
+          <h2>Content and motion</h2>
           {([
             ['Show relationships', links, setLinks], ['Custom node content', custom, setCustom],
             ['Camera animation', motion, setMotion], ['Wheel and pinch zoom', wheel, setWheel],
-          ] as const).map(([label, checked, change]) => <label key={label} className="graph-demo__toggle">
-            <span>{label}</span><input type="checkbox" checked={checked} onChange={event => change(event.target.checked)} />
-          </label>)}
+          ] as const).map(([label, checked, change]) => <Switch key={label} label={label} checked={checked} onChange={change} />)}
         </div>
       </aside>
       <section className="graph-demo__stage" aria-label="Tree Graph">
         <div className="graph-demo__surface">
           <TreeGraph key={pageSize} tree={tree} ref={camera} direction={direction} pageSize={pageSize}
-            edges={links ? edges : undefined} theme={theme} interactions={interactions} related={related}
+            edges={links ? edges : undefined} theme={treeThemes[theme]} interactions={interactions} related={related}
             selectedId={selected ?? null} onSelect={setSelected} animationDuration={motion ? 200 : 0}
             renderNode={custom ? customCard : undefined} />
+        </div>
+        <div className="graph-demo__stage-heading">
+          <DemoSwitch current="tree" />
+          <h1>Library</h1>
+          <p className="graph-demo__counts">3 shelves · 24 entries · {direction === 'vertical' ? 'Vertical' : 'Horizontal'} layout</p>
         </div>
         <div className="graph-demo__stage-footer">
           <div className="graph-demo__toolbar" role="group" aria-label="Tree navigation and tools">
             <IconButton icon="fit" label="Fit tree" onClick={() => camera.current?.fit()} />
-            <IconButton icon="settings" label="Tree settings" aria-expanded={settings} aria-controls="tree-configuration"
+            <span className="graph-demo__divider" aria-hidden="true" />
+            <IconButton icon="settings" label="Tree settings" ref={settingsButton} aria-expanded={settings} aria-controls="tree-configuration"
               onClick={() => setSettings(!settings)} />
-            <IconButton icon={theme === 'dark' ? 'sun' : 'moon'} label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}
-              onClick={() => { const next = theme === 'dark' ? 'light' : 'dark'; setTheme(next); saveMode(next) }} />
           </div>
         </div>
       </section>
     </div>
-    <footer className="graph-demo__status">{selected ? `Selected: ${tree.nodes.get(selected)?.label ?? selected}` : 'Library hierarchy'}</footer>
+    <footer className="graph-demo__status">
+      <span className="graph-demo__backend"><i className="graph-demo__status-dot" data-ready="" />DOM</span>
+      <span>{selected ? `Selected: ${tree.nodes.get(selected)?.label ?? selected}` : 'Library hierarchy'}</span>
+      <span className="graph-demo__status-layout">Double-click a branch to collapse it</span>
+    </footer>
   </main>
 }

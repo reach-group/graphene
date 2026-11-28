@@ -1,14 +1,19 @@
 import { useMemo, useRef, useState } from 'react'
 import { GraphVisualization } from '@reach-group/graphene-react/visualization'
-import type { Dimension, GraphEdge, GraphEffects, GraphNode, GraphViewportHandle, Theme } from '@reach-group/graphene-react/visualization'
+import type { Dimension, GraphEdge, GraphEffects, GraphNode, GraphViewportHandle } from '@reach-group/graphene-react/visualization'
 import { TreeGraph } from '@reach-group/graphene-react/tree'
-import type { TreeDirection, TreeEdge, TreeModel, TreeTheme } from '@reach-group/graphene-react/tree'
-import { IconButton } from './IconButton'
-import { readMode, saveMode } from './graph-theme'
-import type { Mode } from './graph-theme'
+import type { TreeDirection, TreeEdge, TreeModel } from '@reach-group/graphene-react/tree'
+import { HexMark, Icon, IconButton, Segmented, SiteHeader } from './ui'
+import { categorical, createColorResolver, graphThemes, treeThemes } from './graph-theme'
+import { useTheme } from './theme'
+import type { Mode } from './theme'
+import { highlight } from './highlight'
+import reachDark from '../../lib/graphene-react/assets/reach-logo/dark.svg'
+import reachLight from '../../lib/graphene-react/assets/reach-logo/light.svg'
 import './Documentation.css'
 
 const install = 'npm install @reach-group/graphene-react react@^19 react-dom@^19'
+const installShort = 'npm i @reach-group/graphene-react'
 
 const visualizationExample = `import { GraphVisualization } from '@reach-group/graphene-react/visualization'
 
@@ -70,15 +75,15 @@ const navigation = [
 
 const previewNodes: readonly GraphNode[] = [
   { id: 'launch', label: 'Launch', spatialRole: 'core', size: 4.4 },
-  { id: 'design', label: 'Design', parentId: 'launch', groupId: 'design', color: '#b299ff', size: 3 },
-  { id: 'build', label: 'Engineering', parentId: 'launch', groupId: 'build', color: '#58d9c7', size: 3 },
-  { id: 'release', label: 'Release', parentId: 'launch', groupId: 'release', color: '#68adff', size: 3 },
-  { id: 'research', label: 'Research', parentId: 'design', groupId: 'design', color: '#b299ff', size: 1.9 },
-  { id: 'prototype', label: 'Prototype', parentId: 'design', groupId: 'design', color: '#b299ff', size: 1.9 },
-  { id: 'frontend', label: 'Frontend', parentId: 'build', groupId: 'build', color: '#58d9c7', size: 1.9 },
-  { id: 'backend', label: 'Backend', parentId: 'build', groupId: 'build', color: '#58d9c7', size: 1.9 },
-  { id: 'qa', label: 'QA', parentId: 'release', groupId: 'release', color: '#68adff', size: 1.9 },
-  { id: 'deploy', label: 'Deploy', parentId: 'release', groupId: 'release', color: '#68adff', size: 1.9 },
+  { id: 'design', label: 'Design', parentId: 'launch', groupId: 'design', color: categorical[2], size: 3 },
+  { id: 'build', label: 'Engineering', parentId: 'launch', groupId: 'build', color: categorical[3], size: 3 },
+  { id: 'release', label: 'Release', parentId: 'launch', groupId: 'release', color: categorical[0], size: 3 },
+  { id: 'research', label: 'Research', parentId: 'design', groupId: 'design', color: categorical[2], size: 1.9 },
+  { id: 'prototype', label: 'Prototype', parentId: 'design', groupId: 'design', color: categorical[2], size: 1.9 },
+  { id: 'frontend', label: 'Frontend', parentId: 'build', groupId: 'build', color: categorical[3], size: 1.9 },
+  { id: 'backend', label: 'Backend', parentId: 'build', groupId: 'build', color: categorical[3], size: 1.9 },
+  { id: 'qa', label: 'QA', parentId: 'release', groupId: 'release', color: categorical[0], size: 1.9 },
+  { id: 'deploy', label: 'Deploy', parentId: 'release', groupId: 'release', color: categorical[0], size: 1.9 },
 ]
 
 const previewLinks: readonly TreeEdge[] = [
@@ -101,40 +106,68 @@ const previewTree: TreeModel = {
   }])),
 }
 
-const lightGraph: Theme = {
-  background: '#f6f8fc', text: '#263852', edge: '#647d9c', selection: '#172d49',
-  palette: ['#684bc7', '#208477', '#286cc4'],
-}
-const darkGraph: Theme = {
-  background: '#101923', text: '#dbe9f8', edge: '#6888a3', selection: '#f1f9ff',
-  palette: ['#b299ff', '#58d9c7', '#68adff'],
-}
-const lightTree: TreeTheme = { background: '#f6f8fc', edge: '#869ab4', relationship: '#6f50c9' }
-const darkTree: TreeTheme = {
-  background: '#101923', grid: '#1d2e3e', node: '#142233', text: '#dbe9f8', border: '#344c65',
-  edge: '#546f8a', highlightedEdge: '#bacfe4', selection: '#58d9c7', relationship: '#b299ff',
-}
 const previewEffects: GraphEffects = { transitions: true, highlights: true, groupLabels: false }
 const previewAppearance = { farOpacity: 0.55 }
+const previewColors = {
+  dark: previewNodes,
+  light: previewNodes.map(node => ({ ...node, color: createColorResolver('light')(node.color) })),
+} satisfies Record<Mode, readonly GraphNode[]>
 
-function CodeSample({ code, label, title }: { code: string; label: string; title?: string }) {
+function useCopy(text: string) {
   const [feedback, setFeedback] = useState('')
   async function copy() {
     try {
-      await navigator.clipboard.writeText(code)
+      await navigator.clipboard.writeText(text)
       setFeedback('Copied')
+      window.setTimeout(() => setFeedback(''), 1800)
     } catch {
       setFeedback('Select the code to copy it.')
     }
   }
+  return [feedback, copy] as const
+}
+
+function CopyButton({ label, feedback, onCopy }: { label: string; feedback: string; onCopy(): void }) {
+  const copied = feedback === 'Copied'
+  return <>
+    <button type="button" className="docs-copy" aria-label={label} data-copied={copied ? '' : undefined} onClick={onCopy}>
+      <Icon name={copied ? 'check' : 'copy'} size={14} />
+      <span aria-hidden="true">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+    <span className="ui-sr-only" role="status">{feedback}</span>
+  </>
+}
+
+function CodeSample({ code, label, title }: { code: string; label: string; title?: string }) {
+  const [feedback, copy] = useCopy(code)
+  const shell = !title
   return <div className="docs-code">
     <div className="docs-code__toolbar">
       <span>{title ?? 'Terminal'}</span>
-      <button type="button" aria-label={label} onClick={() => void copy()}>{feedback === 'Copied' ? 'Copied' : 'Copy'}</button>
+      <CopyButton label={label} feedback={feedback} onCopy={() => void copy()} />
     </div>
-    <pre tabIndex={0}><code>{code}</code></pre>
-    <span className="docs-sr-only" role="status">{feedback}</span>
+    <pre tabIndex={0}><code>{shell && <span className="docs-code__prompt" aria-hidden="true">$ </span>}{highlight(code, shell)}</code></pre>
   </div>
+}
+
+function InstallLine() {
+  const [feedback, copy] = useCopy(installShort)
+  return <div className="docs-install">
+    <code><span className="docs-code__prompt" aria-hidden="true">$ </span>{highlight(installShort, true)}</code>
+    <CopyButton label="Copy package install command" feedback={feedback} onCopy={() => void copy()} />
+  </div>
+}
+
+/** The banner's hexagonal lattice, faded toward the edges. */
+function Lattice() {
+  return <svg className="docs-lattice" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="docs-hex" width="78" height="45" patternUnits="userSpaceOnUse">
+        <path d="M0 22.5 13 0h26l13 22.5L39 45H13ZM52 22.5h26" fill="none" stroke="var(--hex)" strokeWidth="1" />
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#docs-hex)" />
+  </svg>
 }
 
 function LivePreview({ theme }: { theme: Mode }) {
@@ -155,24 +188,22 @@ function LivePreview({ theme }: { theme: Mode }) {
   }, [selection])
   return <section className="docs-preview" id="preview" aria-label="Live preview">
     <div className="docs-preview__header">
-      <div className="docs-segmented" role="group" aria-label="Preview renderer">
-        <button type="button" aria-pressed={visual} onClick={() => setRenderer('visualization')}>Visualization</button>
-        <button type="button" aria-pressed={!visual} onClick={() => setRenderer('tree')}>Tree Graph</button>
-      </div>
-      <a href={`#${renderer}`}>Open playground <span aria-hidden>↗</span></a>
+      <Segmented label="Preview renderer" value={renderer} onChange={setRenderer}
+        choices={[{ value: 'visualization', label: 'Visualisation' }, { value: 'tree', label: 'Tree Graph' }]} />
+      <a className="docs-text-link" href={`#${renderer}`}>Open playground</a>
     </div>
     <div className="docs-preview__viewport">
-      {visual ? failed ? <p role="status">Visualization could not load. Try the Tree Graph preview.</p> : (
+      {visual ? failed ? <p role="status">Visualisation could not load. Try the Tree Graph preview.</p> : (
         <GraphVisualization
-          aria-label="Visualization preview"
+          aria-label="Visualisation preview"
           viewportRef={camera}
           centreNodeId={selection ?? 'launch'}
           fitKey={dimension}
           dimension={dimension}
           layout={dimension === '3d' ? 'spherical' : 'clustered'}
-          nodes={previewNodes}
+          nodes={previewColors[theme]}
           edges={previewEdges}
-          theme={theme === 'dark' ? darkGraph : lightGraph}
+          theme={graphThemes[theme]}
           effects={previewEffects}
           appearance={previewAppearance}
           selectedNodeId={selection ?? null}
@@ -187,18 +218,15 @@ function LivePreview({ theme }: { theme: Mode }) {
         direction={direction}
         selectedId={selection ?? null}
         related={related}
-        theme={theme === 'dark' ? darkTree : lightTree}
+        theme={treeThemes[theme]}
         onSelect={setSelection}
       />}
     </div>
     <div className="docs-preview__footer">
-      {visual ? <div className="docs-segmented" role="group" aria-label="Visualization dimension">
-        <button type="button" aria-pressed={dimension === '3d'} onClick={() => setDimension('3d')}>3D</button>
-        <button type="button" aria-pressed={dimension === '2d'} onClick={() => setDimension('2d')}>2D</button>
-      </div> : <div className="docs-segmented" role="group" aria-label="Tree orientation">
-        <button type="button" aria-pressed={direction === 'vertical'} onClick={() => setDirection('vertical')}>Vertical</button>
-        <button type="button" aria-pressed={direction === 'horizontal'} onClick={() => setDirection('horizontal')}>Horizontal</button>
-      </div>}
+      {visual ? <Segmented label="Visualisation dimension" value={dimension} onChange={setDimension}
+        choices={[{ value: '3d', label: '3D' }, { value: '2d', label: '2D' }]} />
+        : <Segmented label="Tree orientation" value={direction} onChange={setDirection}
+          choices={[{ value: 'vertical', label: 'Vertical' }, { value: 'horizontal', label: 'Horizontal' }]} />}
       <span className="docs-preview__selection" aria-live="polite">
         {previewNodes.find(node => node.id === selection)?.label ?? 'Select a node to inspect'}
       </span>
@@ -213,13 +241,11 @@ function Quickstart() {
   return <section id="quickstart" className="docs-section">
     <h2>Quick start</h2>
     <p>Give either renderer a container with a height. Supply your own data and connect the callbacks to your application.</p>
-    <div className="docs-segmented docs-quickstart__choices" role="group" aria-label="Quick-start example">
-      <button type="button" aria-pressed={visual} onClick={() => setExample('visualization')}>Visualization</button>
-      <button type="button" aria-pressed={!visual} onClick={() => setExample('tree')}>Tree Graph</button>
-    </div>
+    <Segmented className="docs-quickstart__choices" label="Quick-start example" value={example} onChange={setExample}
+      choices={[{ value: 'visualization', label: 'Visualisation' }, { value: 'tree', label: 'Tree Graph' }]} />
     <CodeSample key={example} label="Copy quick-start example" title={visual ? 'ServiceMap.tsx' : 'DocumentTree.tsx'}
       code={visual ? visualizationExample : treeExample} />
-    <a className="docs-text-link" href={`#${example}`}>Try the {visual ? 'Visualization' : 'Tree Graph'} playground <span aria-hidden>↗</span></a>
+    <a className="docs-text-link" href={`#${example}`}>Try the {visual ? 'Visualisation' : 'Tree Graph'} playground</a>
   </section>
 }
 
@@ -229,8 +255,7 @@ function Reference() {
     <p>Import a renderer by subpath. The package root also exports both React renderers.</p>
     <div className="docs-reference">
       <article>
-        <h3>GraphVisualization</h3>
-        <code className="docs-import">/visualization</code>
+        <h3>GraphVisualization <code className="docs-import">@reach-group/graphene-react/visualization</code></h3>
         <dl>
           <div><dt>Data</dt><dd><code>nodes</code>, <code>edges</code>, <code>filters</code></dd></div>
           <div><dt>Layout</dt><dd><code>dimension</code>, <code>layout</code>, external positions</dd></div>
@@ -240,8 +265,7 @@ function Reference() {
         </dl>
       </article>
       <article>
-        <h3>TreeGraph</h3>
-        <code className="docs-import">/tree</code>
+        <h3>TreeGraph <code className="docs-import">@reach-group/graphene-react/tree</code></h3>
         <dl>
           <div><dt>Data</dt><dd><code>tree</code> with a root and node map, plus optional <code>edges</code></dd></div>
           <div><dt>Layout</dt><dd><code>direction</code>, <code>spacing</code>, <code>pageSize</code>, <code>limits</code></dd></div>
@@ -251,41 +275,24 @@ function Reference() {
         </dl>
       </article>
     </div>
-    <a className="docs-text-link" href="https://github.com/reach-group/graphene/tree/master/lib/graphene-react#readme">Full package API and options <span aria-hidden>↗</span></a>
+    <a className="docs-text-link" data-external="" href="https://github.com/reach-group/graphene/tree/master/lib/graphene-react#readme">Full package API and options</a>
   </section>
 }
 
 export function Documentation() {
-  const [theme, setTheme] = useState(readMode)
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
-    saveMode(next)
-  }
-  return <div className="docs" data-theme={theme} id="docs">
+  const theme = useTheme()
+  return <div className="docs" id="docs">
     <a className="docs-skip" href="#main">Skip to content</a>
-    <header className="docs-header">
-      <div className="docs-header__inner">
-        <a className="docs-brand" href="#docs"><span aria-hidden>G</span>Graphene</a>
-        <nav aria-label="Main navigation">
-          <a href="#quickstart">Quick start</a>
-          <a href="#api">API reference</a>
-          <a href="#visualization">Playground</a>
-        </nav>
-        <div className="docs-header__actions">
-          <a href="https://github.com/reach-group/graphene">GitHub <span aria-hidden>↗</span></a>
-          <IconButton icon={theme === 'dark' ? 'sun' : 'moon'} label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} onClick={toggleTheme} />
-        </div>
-      </div>
-    </header>
+    <SiteHeader page="docs" />
     <main id="main" className="docs-main">
       <div className="docs-hero">
+        <Lattice />
         <div className="docs-hero__copy">
-          <p className="docs-hero__package">@reach-group/graphene-react</p>
           <h1>Interactive graphs for React</h1>
           <p>Show relationships in 2D or 3D, or explore a hierarchy with expandable cards. Try both renderers with the same data.</p>
+          <InstallLine />
           <div className="docs-hero__actions">
-            <a className="docs-primary" href="#install">Get started <span aria-hidden>↓</span></a>
+            <a className="ui-button ui-button--primary" href="#install">Get started <Icon name="arrowDown" size={14} /></a>
             <a className="docs-text-link" href="#api">Browse the API</a>
           </div>
         </div>
@@ -308,17 +315,23 @@ export function Documentation() {
             <h2>Integration notes</h2>
             <dl className="docs-notes">
               <div><dt>Server rendering</dt><dd>Mount the React renderers in a client component and give the host a measurable width and height.</dd></div>
-              <div><dt>WebGL and workers</dt><dd>Visualization falls back to Canvas 2D when WebGL is unavailable. Its bundled layout worker can use <code>worker-src 'self' blob:</code>. Layout runs on the main thread if the worker cannot start.</dd></div>
+              <div><dt>WebGL and workers</dt><dd>Visualisation falls back to Canvas 2D when WebGL is unavailable. Its bundled layout worker can use <code>worker-src 'self' blob:</code>. Layout runs on the main thread if the worker cannot start.</dd></div>
               <div><dt>Application state</dt><dd>Control selection and expansion with props. Load and filter data in your app, then pass the results into Graphene.</dd></div>
-              <div><dt>DOM integration</dt><dd>Use <code>@reach-group/graphene-react/core</code> to mount Visualization directly in an HTML element.</dd></div>
+              <div><dt>DOM integration</dt><dd>Use <code>@reach-group/graphene-react/core</code> to mount Visualisation directly in an HTML element.</dd></div>
             </dl>
           </section>
         </div>
       </div>
     </main>
     <footer className="docs-footer">
-      <a className="docs-brand" href="#docs"><span aria-hidden>G</span>Graphene</a>
-      <a href="https://www.npmjs.com/package/@reach-group/graphene-react">npm package <span aria-hidden>↗</span></a>
+      <div className="docs-footer__brand">
+        <img className="docs-reach" src={theme === 'dark' ? reachDark : reachLight} alt="Reach Group" width="190" height="14" />
+        <a className="site-brand" href="#docs"><HexMark size={18} /><span>Graphene</span></a>
+      </div>
+      <nav aria-label="Project links">
+        <a href="https://github.com/reach-group/graphene" data-external="">GitHub</a>
+        <a href="https://www.npmjs.com/package/@reach-group/graphene-react" data-external="">npm package</a>
+      </nav>
     </footer>
   </div>
 }

@@ -1,15 +1,385 @@
-:root {
-  font-family: Inter, system-ui, sans-serif;
+/*
+ * Graphene design tokens. Every page and component reads from these; nothing else
+ * declares raw colours except the graph themes in graph-theme.ts, which mirror them.
+ * Source: banner.svg (crimson lattice, warm ink, system sans, monospace for code).
+ */
+:root,
+:root[data-theme='dark'] {
+  --bg: #000000;
+  --surface: #000000;
+  --raised: #150c0e;
+  --sunken: #070304;
+  --line: #2a1b1f;
+  --line-strong: #47303a;
+  --ink: #fff4f5;
+  --muted: #c2a9ad;
+  --faint: #8f777b;
+  --accent: #d03339;
+  --accent-ink: #e8656a;
+  --accent-wash: #d033391f;
+  --on-accent: #ffffff;
+  --hex: #d03339;
+  --scrim: #000000b8;
+
+  --code-keyword: #e8656a;
+  --code-string: #ffd166;
+  --code-tag: #5cc4ff;
+  --code-attr: #ffb27a;
+  --code-comment: #8f777b;
+
   color-scheme: dark;
-  background: #000000;
-  font-synthesis: none;
-  -webkit-font-smoothing: antialiased;
 }
 
-:root:has(:is(.graph-demo, .docs)[data-theme='light']) {
+:root[data-theme='light'] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --raised: #fbf0f1;
+  --sunken: #fff8f8;
+  --line: #f0e2e4;
+  --line-strong: #dcc5c9;
+  --ink: #2a0d12;
+  --muted: #6c464d;
+  --faint: #8c6b71;
+  --accent: #d03339;
+  --accent-ink: #b52a30;
+  --accent-wash: #d0333914;
+  --on-accent: #ffffff;
+  --hex: #d03339;
+  --scrim: #2a0d1259;
+
+  --code-keyword: #b52a30;
+  --code-string: #8a5a00;
+  --code-tag: #0d6fa8;
+  --code-attr: #a8480b;
+  --code-comment: #8c6b71;
+
   color-scheme: light;
-  background: #FFFFFF;
+}
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-s: 3px;
+  --radius: 5px;
+  --radius-l: 8px;
+  --control: 30px;
+  --header: 52px;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --fast: 140ms;
+  --slow: 260ms;
+
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--ink);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; background: var(--bg); }
+::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); color: var(--ink); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button, select, input, summary { font: inherit; color: inherit; }
+button, select, summary, label:has(input[type='checkbox']) { cursor: pointer; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: var(--slow); animation-timing-function: var(--ease); }
+
+/* Icons and the brand mark */
+.ui-icon { display: block; flex: none; }
+.ui-mark { display: block; flex: none; color: var(--ink); }
+
+/* Icon button with tooltip. Used for toolbars, the theme switch and panel actions. */
+.ui-icon-button {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  transition: background-color var(--fast), color var(--fast);
+}
+
+.ui-icon-button:hover,
+.ui-icon-button:focus-visible,
+.ui-icon-button:is([aria-pressed='true'], [aria-expanded='true']) { background: var(--raised); color: var(--ink); }
+.ui-icon-button[aria-pressed='true'] { color: var(--accent-ink); }
+
+.ui-tooltip {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  padding: 4px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% 3px;
+  transition: opacity var(--fast), translate var(--fast) var(--ease);
+  pointer-events: none;
+}
+
+[data-tip='top'] > .ui-tooltip { bottom: calc(100% + 8px); }
+[data-tip='bottom'] > .ui-tooltip { top: calc(100% + 8px); translate: -50% -3px; }
+.ui-icon-button:focus-visible > .ui-tooltip { opacity: 1; translate: -50% 0; }
+@media (hover: hover) {
+  .ui-icon-button:hover > .ui-tooltip { opacity: 1; translate: -50% 0; transition-delay: 300ms; }
+}
+
+/* Text button */
+.ui-button {
+  display: inline-flex;
+  min-height: var(--control);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--fast), border-color var(--fast), color var(--fast);
+}
+
+.ui-button:hover { border-color: var(--faint); background: var(--raised); }
+.ui-button:disabled { opacity: .5; cursor: not-allowed; }
+
+.ui-button--primary {
+  min-height: 38px;
+  padding-inline: 14px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ui-button--primary:hover { border-color: var(--accent-ink); background: var(--accent-ink); }
+
+/* Segmented control */
+.ui-segmented {
+  display: inline-flex;
+  min-width: 0;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+
+.ui-segmented :is(button, a) {
+  flex: 1 1 0;
+  min-height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background-color var(--fast), color var(--fast);
+}
+
+.ui-segmented a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.ui-segmented :is(button, a):hover { color: var(--ink); }
+.ui-segmented :is(button[aria-pressed='true'], a[aria-current='page']) {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+}
+
+/* Select with a drawn chevron */
+.ui-select {
+  min-width: 0;
+  min-height: var(--control);
+  padding: 0 28px 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  appearance: none;
+  background-color: var(--surface);
+  background-repeat: no-repeat;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  transition: border-color var(--fast);
+}
+
+.ui-select:hover { border-color: var(--faint); }
+.ui-select option { background: var(--surface); color: var(--ink); }
+
+/* Label and control on one row */
+.ui-field,
+.ui-switch {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ui-field .ui-select { width: 58%; max-width: 168px; }
+
+/* Native checkbox drawn as a switch; it keeps the checkbox role and keyboard behaviour. */
+.ui-switch input {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  appearance: none;
+  background: var(--sunken);
+  transition: background-color var(--fast), border-color var(--fast);
+}
+
+.ui-switch input::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--faint);
+  content: '';
+  transition: translate var(--slow) var(--ease), background-color var(--fast);
+}
+
+.ui-switch input:checked { border-color: var(--accent); background: var(--accent); }
+.ui-switch input:checked::after { background: var(--on-accent); translate: 12px 0; }
+.ui-switch:hover { color: var(--ink); }
+.ui-switch:hover input:not(:checked) { border-color: var(--faint); }
+
+.ui-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Shared site header */
+.site-header {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: flex;
+  min-width: 0;
+  height: var(--header);
+  align-items: center;
+  gap: 24px;
+  padding-inline: 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.site-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  text-decoration: none;
+}
+
+.site-brand--header { gap: 10px; font-size: 21px; letter-spacing: -.035em; }
+
+/* Wordmark with the Reach Group logo tucked under its right edge */
+/* The wordmark alone sets the width; the byline hangs from its right edge in reserved space. */
+.site-brand__lockup { position: relative; display: block; padding-bottom: 10px; line-height: 1; }
+.site-brand__byline {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Inline Reach Group logo; the outline thickens its hairline shapes at small sizes. */
+.reach-logo { display: block; flex: none; line-height: 0; }
+.reach-logo svg { display: block; width: auto; height: 100%; overflow: visible; }
+.reach-logo path { stroke-width: 9px; stroke-linejoin: round; paint-order: stroke; }
+.site-brand__byline .reach-logo { height: 4.5px; }
+
+.site-nav {
+  display: flex;
+  min-width: 0;
+  align-self: stretch;
+  gap: 22px;
+}
+
+.site-nav a {
+  display: flex;
+  align-items: center;
+  border-block: 2px solid transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--fast), border-color var(--fast);
+}
+
+.site-nav a:hover { color: var(--ink); }
+.site-nav a[aria-current='page'] { border-bottom-color: var(--accent); color: var(--ink); }
+.site-nav a:focus-visible { outline-offset: -2px; }
+.site-nav__short { display: none; }
+
+.site-header__actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.site-header__actions .ui-tooltip { left: auto; right: 0; translate: 0 -3px; }
+.site-header__actions .ui-icon-button:is(:hover, :focus-visible) > .ui-tooltip { translate: 0 0; }
+
+@media (max-width: 560px) {
+  .site-header { gap: 14px; padding-inline: 12px; }
+  .site-brand > span:not(.site-brand__lockup),
+  .site-brand__lockup { display: none; }
+  .site-nav { gap: 16px; }
+  .site-nav__long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .site-nav__short { display: inline; }
+}
+
+@media (pointer: coarse) {
+  .ui-icon-button { width: 40px; height: 40px; }
+  .ui-switch input { width: 34px; height: 20px; border-radius: 10px; }
+  .ui-switch input::after { width: 14px; height: 14px; }
+  .ui-switch input:checked::after { translate: 14px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}

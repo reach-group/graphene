@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="5" fill="#111"/>
-  <path d="m16 16-8-6m8 6 8-6m-8 6v9" fill="none" stroke="#aaa" stroke-width="1.5"/>
-  <g fill="#fff"><circle cx="16" cy="16" r="3.5"/><circle cx="8" cy="10" r="2"/><circle cx="24" cy="10" r="2"/><circle cx="16" cy="25" r="2"/></g>
+  <style>
+    .hex { stroke: #d03339 } .ink { fill: #2a0d12 } .spoke { stroke: #2a0d12 }
+    @media (prefers-color-scheme: dark) { .hex { stroke: #d03339 } .ink { fill: #fff4f5 } .spoke { stroke: #fff4f5 } }
+  </style>
+  <path class="hex" d="M16 2.5 27.7 9.25v13.5L16 29.5 4.3 22.75V9.25Z" fill="none" stroke-width="2.4" stroke-linejoin="round"/>
+  <path class="spoke" d="M16 16V2.5M16 16l11.7 6.75M16 16 4.3 22.75" fill="none" stroke-width="1.6" stroke-opacity=".55"/>
+  <circle class="ink" cx="16" cy="16" r="3.6"/>
 </svg>
