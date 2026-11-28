@@ -1,15 +1,15 @@
 # Graphene
 
-Graphene is a lightweight, customisable graph visualisation library for React and vanilla JavaScript. It renders interactive 2D and 3D graphs using Three.js, with Canvas 2D fallback and worker-based layout processing.
+Graphene is a customisable graph library for React and vanilla JavaScript. Visualization renders interactive 2D and 3D graphs using Three.js, with Canvas 2D fallback and worker-based layout. Tree Graph displays hierarchies with expandable HTML cards and SVG connectors.
 
 ## Features
 
 - Interactive 2D and 3D visualisations.
 - Spherical, clustered, force, hierarchical and radial layouts.
-- Nested hierarchies with expandable and collapsible nodes.
+- Expandable hierarchies, vertical and horizontal tree layouts, and branch pagination.
 - Customisable colours, sizing, themes and animations.
 - Node grouping, filtering and relationship highlighting.
-- Anomaly detection visualisation and configurable styling.
+- Anomaly visualisation and configurable styling.
 - Incremental updates and lazy loading.
 - Keyboard, mouse and touch controls.
 - Full TypeScript support.
@@ -24,14 +24,14 @@ npm install @reach-group/graphene-react
 
 React applications require React 19 and React DOM. Vanilla JavaScript applications can use the `/core` entry point without React.
 
-## React usage
+## Visualization in React
 
 ```tsx
-import { Graphene } from '@reach-group/graphene-react'
+import { GraphVisualization } from '@reach-group/graphene-react/visualization'
 
 export default function App() {
   return (
-    <Graphene
+    <GraphVisualization
       style={{ height: 500 }}
       dimension="3d"
       theme="dark"
@@ -46,6 +46,27 @@ export default function App() {
   )
 }
 ```
+
+## Tree Graph in React
+
+```tsx
+import { TreeGraph } from '@reach-group/graphene-react/tree'
+import type { TreeModel } from '@reach-group/graphene-react/tree'
+
+const tree: TreeModel = {
+  root: 'app',
+  nodes: new Map([
+    ['app', { id: 'app', label: 'Application', children: ['db'] }],
+    ['db', { id: 'db', label: 'Database' }],
+  ]),
+}
+
+export function ApplicationTree() {
+  return <TreeGraph tree={tree} direction="vertical" style={{ height: 500 }} />
+}
+```
+
+Use `renderNode` for custom card content, `theme` for colors, and `animationDuration` for camera motion. Control expansion with `expanded` and `onToggle`. Both renderers accept a viewport handle for fit, centre, zoom, and reveal.
 
 ## JavaScript usage
 
@@ -66,7 +87,7 @@ const graph = new GrapheneCore(
 )
 ```
 
-## Configuration
+## Visualization configuration
 
 | Option | Description |
 |---|---|
@@ -79,7 +100,7 @@ const graph = new GrapheneCore(
 | `effects` | Animations and visual effects |
 | `filters` | Node and relationship visibility |
 
-## API
+## Visualization methods
 
 | Method | Description |
 |---|---|
@@ -106,7 +127,7 @@ npm run build
 
 ## Documentation
 
-See the [TypeScript definitions](https://github.com/reach-group/graphene/blob/master/lib/graphene-react/src/types.ts) for the complete configuration and API reference.
+See the [interactive API reference](https://reach-group.github.io/graphene/#api) and the public definitions for [Visualization options](https://github.com/reach-group/graphene/blob/master/lib/graphene-react/src/types.ts) and [Tree Graph props](https://github.com/reach-group/graphene/blob/master/lib/graphene-react/src/TreeGraph.tsx). The package provides ES module and CommonJS builds with TypeScript declarations.
 
 ## Licence
 
