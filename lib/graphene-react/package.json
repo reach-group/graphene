@@ -17,7 +17,7 @@
     "url": "git+https://github.com/reach-group/graphene.git",
     "directory": "lib/graphene-react"
   },
-  "homepage": "https://github.com/reach-group/graphene/tree/master/lib/graphene-react#readme",
+  "homepage": "https://reach-group.github.io/graphene/",
   "bugs": {
     "url": "https://github.com/reach-group/graphene/issues"
   },

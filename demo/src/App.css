@@ -386,3 +386,12 @@
   font-size: 11px;
   opacity: .7;
 }
+
+.graph-demo__header a { color: inherit; text-decoration: none; }
+.graph-demo__docs-link { flex-shrink: 0; }
+.graph-demo__docs-link:hover { text-decoration: underline; }
+@media (max-width: 500px) {
+  .graph-demo__header { gap: 6px; padding-inline: 8px; }
+  .graph-demo__header .graph-demo__button { white-space: nowrap; padding-inline: 5px; }
+  .graph-demo__dataset-select { flex: 1; min-width: 0; }
+}

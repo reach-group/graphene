@@ -23,11 +23,40 @@ try {
   browser = await chromium.launch({
     args: process.platform === 'darwin' ? ['--enable-gpu', '--use-angle=metal'] : ['--enable-unsafe-swiftshader'],
   })
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 760 }]) {
+    const docs = await browser.newPage({ viewport, permissions: ['clipboard-read', 'clipboard-write'] })
+    await docs.goto(base)
+    await docs.getByRole('heading', { name: 'Interactive graphs for React' }).waitFor()
+    if (process.env.GRAPH_SCREENSHOT_DIR) {
+      await docs.screenshot({ path: join(process.env.GRAPH_SCREENSHOT_DIR, `docs-${viewport.width}.png`) })
+    }
+    const preview = docs.getByRole('region', { name: 'Visualization preview' })
+    await preview.locator('canvas').first().waitFor()
+    await docs.getByRole('button', { name: '2D', exact: true }).click()
+    assert.equal(await docs.getByRole('button', { name: '2D', exact: true }).getAttribute('aria-pressed'), 'true')
+    await docs.getByRole('group', { name: 'Preview renderer' }).getByRole('button', { name: 'Tree Graph', exact: true }).click()
+    const tree = docs.getByRole('tree', { name: 'Tree Graph preview' })
+    await tree.getByRole('treeitem', { name: 'Launch', exact: true }).waitFor()
+    await docs.getByRole('button', { name: 'Horizontal', exact: true }).click()
+    await docs.getByRole('button', { name: 'Fit preview' }).click()
+    assert.equal(await docs.getByRole('button', { name: 'Horizontal', exact: true }).getAttribute('aria-pressed'), 'true')
+    await docs.getByRole('button', { name: 'Copy install command' }).click()
+    assert.match(await docs.evaluate(() => navigator.clipboard.readText()), /npm install @reach-group\/graphene-react/)
+    await docs.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'API reference' }).click()
+    await docs.getByRole('heading', { name: 'API reference' }).waitFor()
+    assert.equal(await docs.evaluate(() => document.documentElement.scrollWidth), viewport.width)
+    await docs.getByRole('link', { name: 'Open playground', exact: true }).click()
+    await docs.getByRole('tree', { name: 'Hierarchy graph' }).waitFor()
+    await docs.getByRole('link', { name: 'Documentation', exact: true }).click()
+    await docs.getByRole('heading', { name: 'Interactive graphs for React' }).waitFor()
+    await docs.close()
+    console.log(`PASS documentation with embedded previews at ${viewport.width}px`)
+  }
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 660 }, { width: 320, height: 480 }]) {
     const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500 })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    await page.goto(base)
+    await page.goto(base + "#visualization")
     await page.getByRole('heading', { name: 'Atlas Checkout' }).waitFor()
     const graph = page.getByRole('region', { name: 'Interactive graph' })
     const settings = page.getByRole('button', { name: 'Graph settings' })
@@ -84,7 +113,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(base)
+  await page.goto(base + "#visualization")
   await page.getByRole('button', { name: 'Graph settings' }).click()
   await page.getByRole('checkbox', { name: 'Custom label content' }).check()
   const label = page.locator('.graph-demo__label-dot')

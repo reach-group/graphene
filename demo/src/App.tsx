@@ -7,6 +7,7 @@ import type { Density, Scenario } from './synthetic'
 import { IconButton } from './IconButton'
 import { createColorResolver, graphThemes, readMode, saveMode } from './graph-theme'
 import { TreeExample } from './TreeExample'
+import { Documentation } from './Documentation'
 import './App.css'
 
 const number = new Intl.NumberFormat('en')
@@ -117,11 +118,27 @@ function Toggle({ checked, label, onChange }: { checked: boolean; label: string;
   )
 }
 
+function readView() {
+  if (location.hash === '#visualization') return 'visualization'
+  if (location.hash === '#tree') return 'tree'
+  return 'docs'
+}
+
 export default function App() {
-  const [view, setView] = useState<'visualization' | 'tree'>('visualization')
-  return view === 'tree'
-    ? <TreeExample onVisualization={() => setView('visualization')} />
-    : <VisualizationExample onTree={() => setView('tree')} />
+  const [view, setView] = useState(readView)
+  useEffect(() => {
+    function onHashChange() { setView(readView()) }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+  useEffect(() => {
+    const anchor = view === 'docs' && document.getElementById(location.hash.slice(1))
+    if (anchor) anchor.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [view])
+  if (view === 'tree') return <TreeExample onVisualization={() => { location.hash = '#visualization' }} />
+  if (view === 'visualization') return <VisualizationExample onTree={() => { location.hash = '#tree' }} />
+  return <Documentation />
 }
 
 function VisualizationExample({ onTree }: { onTree(): void }) {
@@ -417,7 +434,8 @@ function VisualizationExample({ onTree }: { onTree(): void }) {
       }
     }}>
       <header className="graph-demo__header">
-        <span className="graph-demo__brand">Graphene</span>
+        <a className="graph-demo__brand" href="#docs">Graphene</a>
+        <a className="graph-demo__docs-link" href="#docs">Documentation</a>
         <button className="graph-demo__button" type="button" onClick={onTree}>Tree Graph</button>
         <select className="graph-demo__dataset-select" aria-label="Dataset" title="Choose a dataset"
           value={scenario} onChange={event => changeScenario(event.target.value as Scenario)}>

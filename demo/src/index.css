@@ -6,7 +6,7 @@
   -webkit-font-smoothing: antialiased;
 }
 
-:root:has(.graph-demo[data-theme='light']) {
+:root:has(:is(.graph-demo, .docs)[data-theme='light']) {
   color-scheme: light;
   background: #FFFFFF;
 }

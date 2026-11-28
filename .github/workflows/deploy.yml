@@ -36,6 +36,8 @@ jobs:
         id: pages
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
+      - name: Run workspace unit tests
+        run: bun run test
       - name: Build for GitHub Pages
         run: bun run build
         env:

@@ -49,7 +49,8 @@ export function TreeExample({ onVisualization }: { onVisualization(): void }) {
   }, [selected])
   return <main className="graph-demo" data-theme={theme}>
     <header className="graph-demo__header">
-      <span className="graph-demo__brand">Graphene</span>
+      <a className="graph-demo__brand" href="#docs">Graphene</a>
+      <a className="graph-demo__docs-link" href="#docs">Documentation</a>
       <button type="button" className="graph-demo__button" onClick={onVisualization}>Visualization</button>
     </header>
     <div className="graph-demo__main">
