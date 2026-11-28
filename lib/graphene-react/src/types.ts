@@ -22,6 +22,8 @@ export interface GraphAnomalyStyle {
 export interface GraphNode {
   id: string
   label?: string
+  /** CSS pixels reserved before the canvas label for custom content. */
+  labelLeadingSpace?: number
   type?: string
   parentId?: string
   groupId?: string
@@ -116,6 +118,23 @@ export interface GraphFilters {
   showAttributeNodes?: boolean
 }
 
+export interface GraphLabelPlacement {
+  id: string
+  x: number
+  y: number
+  opacity: number
+}
+
+export interface GraphInteractions {
+  keyboard?: boolean
+  pan?: boolean
+  orbit?: boolean
+  zoom?: boolean
+  dragNodes?: boolean
+  selection?: boolean
+  activation?: boolean
+}
+
 export interface GraphOptions {
   nodes: readonly GraphNode[]
   edges?: readonly GraphEdge[]
@@ -123,6 +142,7 @@ export interface GraphOptions {
   layout?: LayoutName
   theme?: Theme
   effects?: GraphEffects
+  interactions?: GraphInteractions
   appearance?: GraphAppearance
   filters?: GraphFilters
   /** Positive maximum number of relationship hops to highlight. Defaults to one. */
@@ -138,6 +158,10 @@ export interface GraphOptions {
   onNodeCollapse?: (node: GraphNode) => void
   onError?: (error: unknown) => void
   onStats?: (stats: GraphStats) => void
+  /** The rendered camera distance relative to the most recent fit. */
+  onZoomRatioChange?: (ratio: number) => void
+  /** Label positions in CSS pixels relative to the graph host. */
+  onLabelPlacements?: (labels: readonly GraphLabelPlacement[]) => void
 }
 
 export interface GraphHandle {
@@ -158,4 +182,11 @@ export interface GraphHandle {
   getStats(): GraphStats
   reset(): void
   dispose(): void
+}
+
+export interface GraphViewportHandle {
+  fit(): void
+  centre(): void
+  zoomBy(factor: number): void
+  reveal(id: string): void
 }

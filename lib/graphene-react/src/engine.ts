@@ -77,6 +77,8 @@ export class GrapheneCore implements GraphHandle {
   private quality = 1
   private wantFit = true
   private requestedFit = false
+  private fittedDistance = 0
+  private zoomRatio = 0
   private pendingFocus: string | null = null
   private focusRegion: string | null = null
   private disposed = false
@@ -106,6 +108,7 @@ export class GrapheneCore implements GraphHandle {
     this.renderer = new GraphRenderer(host, this.invalidate)
     this.input = new GraphInteraction(host, {
       invalidate: this.invalidate,
+      interactions: () => this.options.interactions,
       pick: (x, y) => this.layoutSeeded ? this.renderer.pick(x, y) : null,
       hover: id => {
         if (this.hovered === id) return
@@ -155,6 +158,10 @@ export class GrapheneCore implements GraphHandle {
       relayout = true
     }
     this.options = options
+    if (before.onLabelPlacements !== options.onLabelPlacements || before.onZoomRatioChange !== options.onZoomRatioChange) {
+      this.zoomRatio = 0
+      this.invalidate()
+    }
     if (before.appearance?.layoutGroupBy !== options.appearance?.layoutGroupBy) {
       relayout = true
       reseed = true
@@ -523,6 +530,7 @@ export class GrapheneCore implements GraphHandle {
       view: this.displayView, positions: this.positions, camera: this.input.camera, dimension: this.dimension,
       theme: this.options.theme ?? 'dark', effects, time: now, selected: this.visibleSelection,
       appearance: this.options.appearance, reducedMotion: this.motion.matches,
+      onLabelPlacements: this.options.onLabelPlacements,
       highlightedNodes: this.highlight?.nodes, highlightedEdges: this.highlight?.edges,
       selectedEdge: this.renderedEdge,
       hovered: this.hovered, activity: this.activityFrame, width: this.width, height: this.height, quality: this.quality,
@@ -530,6 +538,13 @@ export class GrapheneCore implements GraphHandle {
     const frameMs = performance.now() - started
     this.quality = Math.max(0.35, Math.min(1, this.quality + (frameMs > 17 ? -0.09 : frameMs < 11 ? 0.025 : 0)))
     this.stats = { ...this.stats, ...rendering, frameMs }
+    if (this.options.onZoomRatioChange && this.fittedDistance && !this.requestedFit) {
+      const ratio = this.input.cameraDistance / this.fittedDistance
+      if (ratio !== this.zoomRatio) {
+        this.zoomRatio = ratio
+        this.options.onZoomRatioChange(ratio)
+      }
+    }
     this.reportStats(now)
     if (this.disposed || this.raf) return
     if (this.input.moving || this.settling || this.collapseUntil) {
@@ -669,7 +684,8 @@ export class GrapheneCore implements GraphHandle {
     const distance = this.dimension === '2d'
       ? Math.max((maxX - minX) / Math.max(0.1, aspect), maxY - minY) * 0.61 / tangent
       : radius * 1.14 / Math.sin(Math.atan(tangent * Math.min(aspect, 1)))
-    this.input.setState({ target, distance: Math.max(10, distance) }, animated)
+    this.fittedDistance = Math.min(50000, Math.max(10, distance))
+    this.input.setState({ target, distance: this.fittedDistance }, animated)
   }
 
   private focusPosition(id: string, positions = this.positions) {
@@ -876,6 +892,10 @@ export class GrapheneCore implements GraphHandle {
   followActivity(id: string | null) {
     if (this.disposed) return
     this.following = id && this.activities.has(id) ? id : null
+    this.invalidate()
+  }
+
+  refreshLabels() {
     this.invalidate()
   }
 

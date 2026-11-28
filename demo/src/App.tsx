@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { Graphene } from '@reach-group/graphene-react'
-import type { Dimension, GraphAppearance, GraphEdge, GraphEffects, GraphFilters, GraphHandle, GraphNode, GraphStats, LayoutName } from '@reach-group/graphene-react'
+import { GraphVisualization } from '@reach-group/graphene-react/visualization'
+import type { Dimension, GraphAppearance, GraphEdge, GraphEffects, GraphFilters, GraphHandle, GraphNode, GraphStats, LayoutName } from '@reach-group/graphene-react/visualization'
 import { createSyntheticGraph, scenarios } from './synthetic'
 import type { Density, Scenario } from './synthetic'
 import { IconButton } from './IconButton'
 import { createColorResolver, graphThemes, readMode, saveMode } from './graph-theme'
+import { TreeExample } from './TreeExample'
 import './App.css'
 
 const number = new Intl.NumberFormat('en')
@@ -117,6 +118,13 @@ function Toggle({ checked, label, onChange }: { checked: boolean; label: string;
 }
 
 export default function App() {
+  const [view, setView] = useState<'visualization' | 'tree'>('visualization')
+  return view === 'tree'
+    ? <TreeExample onVisualization={() => setView('visualization')} />
+    : <VisualizationExample onTree={() => setView('tree')} />
+}
+
+function VisualizationExample({ onTree }: { onTree(): void }) {
   const graph = useRef<GraphHandle>(null)
   const activityNumber = useRef(0)
   const follow = useRef(false)
@@ -140,6 +148,9 @@ export default function App() {
   const [groupsOpen, setGroupsOpen] = useState(false)
   const settingsButton = useRef<HTMLButtonElement>(null)
   const groupsButton = useRef<HTMLButtonElement>(null)
+  const [customLabel, setCustomLabel] = useState(false)
+  const [dragNodes, setDragNodes] = useState(true)
+  const interactions = useMemo(() => ({ dragNodes }), [dragNodes])
   const [error, setError] = useState('')
   const [colorField, setColorField] = useState<VisualField>('group')
   const [sizeField, setSizeField] = useState<SizeField>('importance')
@@ -194,6 +205,13 @@ export default function App() {
     return node => groupField === 'type' ? node.type : meta(node, groupField) ?? 'Unassigned'
   }, [groupField])
   const resolveColor = useMemo(() => createColorResolver(theme), [theme])
+  const featured = externalNodes[0]?.id
+  const displayNodes = useMemo(() => customLabel && featured
+    ? externalNodes.map(node => node.id === featured ? { ...node, labelLeadingSpace: 18 } : node)
+    : externalNodes, [customLabel, externalNodes, featured])
+  const labelContent = useMemo(() => customLabel && featured
+    ? new Map([[featured, <span key={featured} className="graph-demo__label-dot" />]])
+    : undefined, [customLabel, featured])
   const appearance = useMemo<GraphAppearance>(() => ({
     colorBy: theme === 'dark' && colorField === 'group' ? undefined : node => resolveColor(colorForField(node, colorField)),
     sizeBy: sizeField === 'importance' ? undefined
@@ -400,6 +418,7 @@ export default function App() {
     }}>
       <header className="graph-demo__header">
         <span className="graph-demo__brand">Graphene</span>
+        <button className="graph-demo__button" type="button" onClick={onTree}>Tree Graph</button>
         <select className="graph-demo__dataset-select" aria-label="Dataset" title="Choose a dataset"
           value={scenario} onChange={event => changeScenario(event.target.value as Scenario)}>
           {scenarios.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
@@ -428,6 +447,8 @@ export default function App() {
 
           <div className="graph-demo__section">
             <h2>Appearance</h2>
+            <Toggle label="Custom label content" checked={customLabel} onChange={setCustomLabel} />
+            <Toggle label="Drag nodes" checked={dragNodes} onChange={setDragNodes} />
             <SelectField id="demo-color" label="Color by" value={colorField} choices={fields} onChange={setColorField} />
             <SelectField id="demo-size" label="Size by" value={sizeField} choices={[
               { value: 'importance', label: 'Importance' },
@@ -510,9 +531,9 @@ export default function App() {
 
         <section className="graph-demo__stage" aria-label="Graph visualization">
           <div className="graph-demo__surface">
-            <Graphene
-              key={scenario} ref={graph} nodes={externalNodes} edges={data.edges} dimension={dimension} layout={layout} theme={graphThemes[theme]} effects={effects}
-              appearance={appearance} filters={filters} highlightDepth={highlightDepth}
+            <GraphVisualization
+              key={scenario} ref={graph} nodes={displayNodes} edges={data.edges} dimension={dimension} layout={layout} theme={graphThemes[theme]} effects={effects}
+              appearance={appearance} labelContent={labelContent} interactions={interactions} filters={filters} highlightDepth={highlightDepth}
               onNodeSelect={selectNode} onEdgeSelect={selectEdge} onNodeExpand={trackExpand} onNodeCollapse={trackCollapse}
               onStats={updateStats} onError={reason => setError(reason instanceof Error ? reason.message : String(reason))}
             />

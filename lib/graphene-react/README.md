@@ -1,6 +1,6 @@
 # Graphene
 
-Graphene renders interactive graphs in React or directly in the DOM. It uses Three.js for WebGL rendering, falls back to Canvas 2D, and uses a worker for layout. Its typed API supports incremental updates, hierarchy navigation, and caller-defined colors, sizing, grouping, and filtering. The React component mounts the interactive graph surface. Applications provide their own data, toolbars, panels, and theme controls.
+Graphene provides two React renderers. `GraphVisualization` renders a 2D or 3D graph with Three.js, Canvas fallback, and worker-based layout. `TreeGraph` shows a hierarchy with HTML cards and SVG connectors. Applications supply the data, business rules, and surrounding interface. The Visualization engine can also be used directly from the DOM.
 
 ## Installation
 
@@ -10,7 +10,7 @@ npm install @reach-group/graphene-react react@^19 react-dom@^19
 npm install -D @types/react@^19 @types/react-dom@^19
 ```
 
-Graphene uses React 19's ref-as-a-prop API. React and React DOM are optional peers so DOM-only consumers can install just `@reach-group/graphene-react` and use the `/core` entry. Three.js is installed as a runtime dependency. Both entry points provide ESM and CommonJS builds with TypeScript declarations.
+Graphene uses React 19's ref-as-a-prop API. React and React DOM are optional peers so DOM-only consumers can install just `@reach-group/graphene-react` and use the `/core` entry. Three.js is installed as a runtime dependency. Each entry point provides ESM and CommonJS builds with TypeScript declarations.
 
 The graph surface requires a modern browser and mounts when the DOM is available. For server-rendered apps, mount the React adapter in a client component. WebGL rendering falls back to Canvas 2D when unavailable.
 
@@ -22,8 +22,8 @@ Give the graph a host with a measurable width and height. The React adapter atta
 
 ```tsx
 import { useRef } from 'react'
-import { Graphene } from '@reach-group/graphene-react'
-import type { GraphEdge, GraphHandle, GraphNode } from '@reach-group/graphene-react'
+import { GraphVisualization } from '@reach-group/graphene-react/visualization'
+import type { GraphEdge, GraphHandle, GraphNode } from '@reach-group/graphene-react/visualization'
 
 const nodes: GraphNode[] = [
   { id: 'services', label: 'Services', children: [{ id: 'api', label: 'API' }] },
@@ -38,7 +38,7 @@ export default function Explorer() {
   return (
     <>
       <button onClick={() => graph.current?.fit()}>Fit graph</button>
-      <Graphene
+      <GraphVisualization
         ref={graph}
         aria-label="Service dependencies"
         style={{ height: 560 }}
@@ -59,6 +59,50 @@ export default function Explorer() {
   )
 }
 ```
+
+## Quick start with Tree Graph
+
+Pass a root ID and a map of node records. Each node can declare its label, order its child IDs, set its box size, and opt into vertical leaf stacking. Tree Graph manages selection, expansion, and pagination by default.
+
+```tsx
+import { TreeGraph } from '@reach-group/graphene-react/tree'
+import type { TreeModel } from '@reach-group/graphene-react/tree'
+
+const tree: TreeModel = {
+  root: 'docs',
+  nodes: new Map([
+    ['docs', { id: 'docs', label: 'Documents', children: ['guide', 'api'] }],
+    ['guide', { id: 'guide', label: 'Guide', stack: true }],
+    ['api', { id: 'api', label: 'API reference', stack: true }],
+  ]),
+}
+
+export function DocumentTree() {
+  return <TreeGraph
+    tree={tree}
+    style={{ height: 440 }}
+    direction="vertical"
+    theme="light"
+    aria-label="Document hierarchy"
+    edges={[{ id: 'reference', source: 'guide', target: 'api', directed: true }]}
+    onSelect={id => console.log(id)}
+  />
+}
+```
+
+| Configure | Options |
+| --- | --- |
+| Layout | `direction`, `spacing`, `cornerRadius`, node `size`, `stack`, and `moreSize`. Use `layoutTree` to compute geometry without mounting a component. |
+| Expansion and pagination | `expanded` and `onToggle` control expansion. `pageSize`, `limits`, and `onMore` control pagination. Set `expandable` for branches whose children will arrive later and `loading` while waiting. Pass a fresh model and maps when data changes. |
+| Styling and edges | Use a light or dark preset or pass a `TreeTheme`. Additional `TreeEdge` records can set color, width, dashes, direction, and a custom SVG path. |
+| Cards | `renderNode` receives the node, placement, selection, zoom detail, and a toggle action. Pagination cards expose `placement.more`. `getNodePresentation` can supply an accessible label, style, and a class that replaces the default card styling. Use `activateOnClick` to invoke `onActivate` with a single click. |
+| Interactions | Control selection with `selectedId` and `onSelect`. Pass `null` to clear controlled selection. `related` keeps nodes and connectors emphasized around the selection. `interactions` configures panning, zoom and keyboard input. `animationDuration` controls camera transitions and respects reduced motion. |
+
+Use a `GraphViewportHandle` to fit, centre, zoom, or reveal a node in either renderer. Pass the ref as `ref` on Tree Graph and `viewportRef` on Visualization. Change `fitKey` to refit after an application-level view change. For an offscreen Tree node, `reveal` waits until the caller has expanded or paged its ancestors.
+
+### Custom content in Visualization
+
+Set `labelLeadingSpace` on a labelled node and pass `labelContent` as a map from node ID to decorative React content. Graphene reserves that width during label collision checks and shows the content beside labels that are drawn. Use `onZoomRatioChange` to react to camera distance as a ratio of the fitted distance. Use `interactions` to toggle keyboard input, pan, orbit, wheel and pinch zoom, node dragging, user selection, or double-click activation.
 
 ## Quick start with the DOM API
 
@@ -91,7 +135,9 @@ Treat input records as immutable after passing them to the engine. The model ind
 
 | Import | Exports |
 | --- | --- |
-| `@reach-group/graphene-react` | `Graphene`, `GrapheneProps`, and the core exports |
+| `@reach-group/graphene-react` | Both React renderers, their types, and the core exports |
+| `@reach-group/graphene-react/visualization` | `GraphVisualization` (also exported as `Graphene`) and Visualization types |
+| `@reach-group/graphene-react/tree` | `TreeGraph`, its types, `layoutTree`, and the default `treePageSize` |
 | `@reach-group/graphene-react/core` | `GrapheneCore` and the core TypeScript types. This entry works without React. |
 
 | Type | Purpose |
@@ -221,7 +267,7 @@ npm pack --dry-run
 npm pack
 ```
 
-The `prepack` lifecycle builds both module formats and their mapped declarations from a clean `dist` directory. Use `npm pack`, `bun pack` (an alias for `bun pm pack`), or `pnpm pack` to create the tarball. To try the unpublished build, install the resulting `reach-group-graphene-react-0.1.0.tgz` in a consuming project using `npm install /path/to/reach-group-graphene-react-0.1.0.tgz`.
+The `prepack` lifecycle builds both module formats and their mapped declarations from a clean `dist` directory, then checks every public entry point in ESM and CommonJS. Use `npm pack`, `bun pack` (an alias for `bun pm pack`), or `pnpm pack` to create the tarball. To try the unpublished build, install the resulting `reach-group-graphene-react-0.2.0.tgz` in a consuming project using `npm install /path/to/reach-group-graphene-react-0.2.0.tgz`.
 
 ## Licence
 

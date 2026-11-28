@@ -9,6 +9,8 @@ export type {
   GraphEffects,
   GraphFilters,
   GraphHandle,
+  GraphInteractions,
+  GraphLabelPlacement,
   GraphNode,
   GraphOptions,
   GraphStats,

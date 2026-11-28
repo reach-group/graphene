@@ -1,10 +1,11 @@
 import { OrthographicCamera, PerspectiveCamera, Spherical, Vector3 } from 'three'
-import type { Dimension, GraphCamera, Position } from './types.js'
+import type { Dimension, GraphCamera, GraphInteractions, Position } from './types.js'
 
 export type Pick = { kind: 'node' | 'edge'; id: string } | null
 
 interface InputCallbacks {
   invalidate(): void
+  interactions(): GraphInteractions | undefined
   pick(x: number, y: number): Pick
   hover(id: string | null): void
   select(pick: Pick, append: boolean): void
@@ -72,6 +73,10 @@ export class GraphInteraction {
     return this.dimension === '3d' && this.gesture?.orbiting === true
   }
 
+  get cameraDistance() {
+    return this.distance
+  }
+
   get state(): GraphCamera {
     return { target: this.target.toArray(), distance: this.distance, azimuth: this.azimuth, elevation: this.elevation }
   }
@@ -129,6 +134,7 @@ export class GraphInteraction {
       }
     }
 
+    if (this.callbacks.interactions()?.keyboard === false) this.keys.clear()
     if (this.keys.size) {
       const has = (...keys: string[]) => keys.some(key => this.keys.has(key))
       const speed = this.distance * delta * (has('shift') ? 0.0024 : 0.0008)
@@ -227,11 +233,12 @@ export class GraphInteraction {
     this.pointers.set(event.pointerId, point)
     const gesture = this.gesture
     if (!gesture) return
+    const interactions = this.callbacks.interactions()
     if (this.pointers.size >= 2) {
       const [first, second] = this.pointers.values()
       const distance = Math.hypot(first.x - second.x, first.y - second.y)
-      if (this.pinchDistance > 0 && distance > 0) {
-        this.target.sub(this.planeDelta((point.x - previous.x) / 2, (point.y - previous.y) / 2))
+      if (interactions?.zoom !== false && this.pinchDistance > 0 && distance > 0) {
+        if (interactions?.pan !== false) this.target.sub(this.planeDelta((point.x - previous.x) / 2, (point.y - previous.y) / 2))
         this.zoom(this.pinchDistance / distance, (first.x + second.x) / 2, (first.y + second.y) / 2)
       }
       this.pinchDistance = distance
@@ -242,11 +249,13 @@ export class GraphInteraction {
     const dy = point.y - (gesture.moved ? previous.y : gesture.y)
     gesture.moved = true
     gesture.orbiting = false
-    if (gesture.hit?.kind === 'node' && gesture.button === 0 && !event.shiftKey) {
+    if (interactions?.dragNodes !== false && gesture.hit?.kind === 'node' && gesture.button === 0 && !event.shiftKey) {
       this.callbacks.drag(gesture.hit.id, this.planeDelta(dx, dy))
     } else if (this.dimension === '2d' || event.shiftKey || gesture.button === 1) {
+      if (interactions?.pan === false) return
       this.target.sub(this.planeDelta(dx, dy))
     } else {
+      if (interactions?.orbit === false) return
       gesture.orbiting = true
       this.azimuth = (this.azimuth - dx * 0.006) % (Math.PI * 2)
       this.elevation = Math.max(-1.55, Math.min(1.55, this.elevation + dy * 0.006))
@@ -262,8 +271,8 @@ export class GraphInteraction {
     const gesture = this.gesture
     this.gesture = null
     if (gesture && !gesture.moved && gesture.button === 0) {
-      this.callbacks.select(gesture.hit, event.ctrlKey || event.metaKey || event.shiftKey)
-      if (event.pointerType === 'touch') {
+      if (this.callbacks.interactions()?.selection !== false) this.callbacks.select(gesture.hit, event.ctrlKey || event.metaKey || event.shiftKey)
+      if (event.pointerType === 'touch' && this.callbacks.interactions()?.activation !== false) {
         const point = this.coordinates(event)
         const now = performance.now()
         if (this.lastTap && now - this.lastTap.time < 330 && Math.hypot(point.x - this.lastTap.x, point.y - this.lastTap.y) < 24) {
@@ -284,12 +293,13 @@ export class GraphInteraction {
   }
 
   private doubleClick = (event: MouseEvent) => {
-    if ((event as PointerEvent).pointerType === 'touch') return
+    if (this.callbacks.interactions()?.activation === false || (event as PointerEvent).pointerType === 'touch') return
     const point = this.coordinates(event)
     this.callbacks.activate(this.callbacks.pick(point.x, point.y))
   }
 
   private wheel = (event: WheelEvent) => {
+    if (this.callbacks.interactions()?.zoom === false) return
     event.preventDefault()
     const point = this.coordinates(event)
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.height : 1
@@ -297,11 +307,11 @@ export class GraphInteraction {
   }
 
   private keyDown = (event: KeyboardEvent) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (this.callbacks.interactions()?.keyboard === false || event.altKey || event.ctrlKey || event.metaKey) return
     const key = event.key.toLowerCase()
     if (key === 'f' || key === 'home') this.callbacks.fit()
     else if (key === '[' || key === ']') this.callbacks.navigate(key === '[' ? 'parent' : 'child')
-    else if (key === 'escape') this.callbacks.select(null, false)
+    else if (key === 'escape' && this.callbacks.interactions()?.selection !== false) this.callbacks.select(null, false)
     else if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(key)) {
       if (key !== 'shift') this.goal = null
       this.keys.add(key)

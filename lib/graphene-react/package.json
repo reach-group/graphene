@@ -1,7 +1,7 @@
 {
   "name": "@reach-group/graphene-react",
-  "version": "0.1.0",
-  "description": "Interactive graph visualisation for React and the DOM",
+  "version": "0.2.0",
+  "description": "Interactive graph visualization and tree rendering for React, with a framework-free visualization core",
   "keywords": [
     "react",
     "graph",
@@ -45,6 +45,26 @@
         "types": "./dist/cjs/core.d.ts",
         "default": "./dist/core.cjs"
       }
+    },
+    "./visualization": {
+      "import": {
+        "types": "./dist/visualization.d.ts",
+        "default": "./dist/visualization.js"
+      },
+      "require": {
+        "types": "./dist/cjs/visualization.d.ts",
+        "default": "./dist/visualization.cjs"
+      }
+    },
+    "./tree": {
+      "import": {
+        "types": "./dist/tree.d.ts",
+        "default": "./dist/tree.js"
+      },
+      "require": {
+        "types": "./dist/cjs/tree.d.ts",
+        "default": "./dist/tree.cjs"
+      }
     }
   },
   "files": [
@@ -67,7 +87,8 @@
     "test": "bun test",
     "test:browser": "node tests/run-browser.mjs",
     "pack": "bun pm pack",
-    "prepack": "vite build --logLevel warn && tsc -p tsconfig.build.json && node scripts/prepare-declarations.mjs",
+    "test:exports": "node scripts/verify-exports.mjs",
+    "prepack": "vite build --logLevel warn && tsc -p tsconfig.build.json && node scripts/prepare-declarations.mjs && node scripts/verify-exports.mjs",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "dependencies": {

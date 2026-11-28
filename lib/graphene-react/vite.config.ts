@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => ({
     lib: {
       entry: {
         index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+        tree: fileURLToPath(new URL('./src/tree.ts', import.meta.url)),
+        visualization: fileURLToPath(new URL('./src/visualization.ts', import.meta.url)),
         core: fileURLToPath(new URL('./src/core.ts', import.meta.url)),
       },
       formats: ['es', 'cjs'],

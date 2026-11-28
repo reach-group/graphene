@@ -6,7 +6,7 @@ import { PerspectiveCamera } from 'three'
 import type { Camera, OrthographicCamera } from 'three'
 import type { GraphView } from './model.js'
 import type {
-  Dimension, GraphActivity, GraphAppearance, GraphEffects, GraphNode, GraphStats, Position, Theme,
+  Dimension, GraphActivity, GraphAppearance, GraphEffects, GraphLabelPlacement, GraphNode, GraphStats, Position, Theme,
 } from './types.js'
 
 const palette = [
@@ -344,6 +344,7 @@ export interface RenderFrame {
   width: number
   height: number
   quality: number
+  onLabelPlacements?: (labels: readonly GraphLabelPlacement[]) => void
 }
 
 type ThemeColors = Exclude<Theme, string>
@@ -925,6 +926,7 @@ export class GraphRenderer {
   private paintLabels(frame: RenderFrame) {
     const ctx = this.ctx
     if (!ctx) return
+    const placements: GraphLabelPlacement[] | undefined = frame.onLabelPlacements ? [] : undefined
     this.labelCells.clear()
     this.labels.length = 0
     const itemLimit = Math.max(6, Math.min(100, Math.round(frame.width * frame.height / 9500 * frame.quality)))
@@ -946,7 +948,9 @@ export class GraphRenderer {
       if (!emphasized && frame.dimension === '3d' && this.findNode(point.x, point.y, 0)?.node.id !== point.node.id) continue
       const label = (point.node.label || point.node.id).slice(0, 80)
       ctx.font = `${emphasized ? 600 : 500} ${emphasized ? 13 : 11}px system-ui, sans-serif`
-      const labelWidth = ctx.measureText(label).width
+      const reserved = point.node.labelLeadingSpace ?? 0
+      const leading = point.node.label?.trim() && Number.isFinite(reserved) ? Math.max(0, reserved) : 0
+      const labelWidth = ctx.measureText(label).width + leading
       const right = point.x + point.radius + 6
       const x = right + labelWidth < frame.width - 5 ? right : point.x - point.radius - labelWidth - 6
       if (!this.reserveLabel(x, point.y, labelWidth, frame)) continue
@@ -954,11 +958,13 @@ export class GraphRenderer {
       ctx.lineJoin = 'round'
       ctx.lineWidth = emphasized ? 4.5 : 3
       ctx.strokeStyle = this.theme.background
-      ctx.strokeText(label, x, point.y)
+      ctx.strokeText(label, x + leading, point.y)
       ctx.fillStyle = emphasized ? this.theme.selection : this.theme.text
-      ctx.fillText(label, x, point.y)
+      ctx.fillText(label, x + leading, point.y)
+      if (leading) placements?.push({ id: point.node.id, x, y: point.y, opacity: ctx.globalAlpha })
       used++
     }
+    if (placements) frame.onLabelPlacements?.(placements)
     if (!frame.effects.groupLabels) return
     ctx.font = '600 10px system-ui, sans-serif'
     for (const [key, group] of this.groupCenters) {
