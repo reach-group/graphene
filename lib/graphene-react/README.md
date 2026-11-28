@@ -1,6 +1,6 @@
-# Graphene
+![Graphene](./assets/banner.svg)
 
-Graphene is a customisable graph library for React and vanilla JavaScript. Visualization renders interactive 2D and 3D graphs using Three.js, with Canvas 2D fallback and worker-based layout. Tree Graph displays hierarchies with expandable HTML cards and SVG connectors.
+A customisable graph library for React and vanilla JavaScript. Visualization renders interactive 2D and 3D graphs using Three.js, with Canvas 2D fallback and worker-based layout. Tree Graph displays hierarchies with expandable HTML cards and SVG connectors.
 
 ## Features
 

@@ -69,6 +69,7 @@
   },
   "files": [
     "dist",
+    "assets/banner.svg",
     "THIRD_PARTY_NOTICES.md"
   ],
   "sideEffects": false,
