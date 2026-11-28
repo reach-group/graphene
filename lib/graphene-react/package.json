@@ -1,6 +1,6 @@
 {
   "name": "@reach-group/graphene-react",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Interactive graph visualization and tree rendering for React, with a framework-free visualization core",
   "keywords": [
     "react",
