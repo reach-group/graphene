@@ -100,7 +100,7 @@ export function TreeGraph({
   const layout = useMemo(() => layoutTree(tree, {
     direction, expanded: controlledExpansion, limits: limits ?? pageLimits, pageSize, moreSize, spacing, cornerRadius,
   }), [tree, direction, controlledExpansion, limits, pageLimits, pageSize, moreSize, spacing, cornerRadius])
-  const colors = useMemo(() => theme === 'dark' ? dark : typeof theme === 'object' ? { ...light, ...theme } : light, [theme])
+  const colours = useMemo(() => theme === 'dark' ? dark : typeof theme === 'object' ? { ...light, ...theme } : light, [theme])
   const focusId = active && layout.nodes.has(active) ? active : tree.root
   const select = useCallback((id?: string) => {
     if (selectedId === undefined) setSelection(id)
@@ -117,7 +117,7 @@ export function TreeGraph({
   }
   const visibleNodes = [...layout.nodes.values()].filter(box => box.id === focusId || intersects(box, visible))
   const visibleConnectors = layout.connectors.filter(connector => intersects(connector.bounds, visible))
-  const gridSize = (colors.gridSize ?? 24) * scale
+  const gridSize = (colours.gridSize ?? 24) * scale
   const edgeScale = Math.max(0.6, scale)
   const hasSelection = !!active && layout.nodes.has(active)
   const touchesSelection = (id: string) => id === active || related.has(id)
@@ -207,8 +207,8 @@ export function TreeGraph({
       position: 'relative', width: '100%', height: '100%', overflow: 'hidden', userSelect: 'none',
       cursor: interactions?.pan === false ? undefined : camera.dragging ? 'grabbing' : 'grab',
       touchAction: interactions?.pan === false && interactions.zoom === false ? 'auto' : 'none',
-      backgroundColor: colors.background,
-      backgroundImage: colors.grid === false ? undefined : `radial-gradient(${colors.grid} 1px, transparent 1.25px)`,
+      backgroundColor: colours.background,
+      backgroundImage: colours.grid === false ? undefined : `radial-gradient(${colours.grid} 1px, transparent 1.25px)`,
       backgroundPosition: `${x}px ${y}px`, backgroundSize: `${gridSize}px ${gridSize}px`,
       ...style,
     }}
@@ -233,19 +233,19 @@ export function TreeGraph({
         {visibleConnectors.map(connector => {
           const highlighted = hasSelection && touchesSelection(connector.source) && touchesSelection(connector.target)
           return <path key={connector.target} d={connector.path} fill="none" strokeLinecap="round" strokeLinejoin="round"
-            stroke={highlighted ? colors.highlightedEdge : colors.edge}
+            stroke={highlighted ? colours.highlightedEdge : colours.edge}
             strokeWidth={(highlighted ? 2 : 1.25) / edgeScale} opacity={hasSelection && !highlighted ? 0.45 : 1} />
         })}
         {paths.map(({ edge, path }) => {
           const [dash, gap] = edge.dash || [6, 5]
-          return <path key={edge.id} d={path} fill="none" stroke={edge.color ?? colors.relationship} strokeWidth={(edge.width ?? 1.75) / edgeScale}
+          return <path key={edge.id} d={path} fill="none" stroke={edge.color ?? colours.relationship} strokeWidth={(edge.width ?? 1.75) / edgeScale}
             strokeDasharray={edge.dash === false ? undefined : `${dash / edgeScale} ${gap / edgeScale}`}
             markerEnd={edge.directed ? `url(#${instanceId}-arrow)` : undefined} />
         })}
       </svg>
       {visibleNodes.map(box => <NodeBox key={box.id} placement={box} node={tree.nodes.get(box.id)} direction={direction} detail={detail}
           selected={box.id === active} dimmed={hasSelection && !touchesSelection(box.id)} focusable={box.id === focusId}
-          colors={colors} renderNode={renderNode} getNodePresentation={getNodePresentation}
+          colours={colours} renderNode={renderNode} getNodePresentation={getNodePresentation}
           select={select} activate={activate} toggle={toggle} />
       )}
     </div>
@@ -254,7 +254,7 @@ export function TreeGraph({
 
 type NodeBoxProps = Omit<TreeNodeContext, 'toggle' | 'toggleable'> & {
   focusable: boolean
-  colors: TreeTheme
+  colours: TreeTheme
   renderNode: TreeGraphProps['renderNode']
   getNodePresentation: TreeGraphProps['getNodePresentation']
   select(id: string): void
@@ -263,7 +263,7 @@ type NodeBoxProps = Omit<TreeNodeContext, 'toggle' | 'toggleable'> & {
 }
 
 const NodeBox = memo(function NodeBox({
-  placement, node, direction, detail, selected, dimmed, focusable, colors, renderNode, getNodePresentation,
+  placement, node, direction, detail, selected, dimmed, focusable, colours, renderNode, getNodePresentation,
   select, activate, toggle,
 }: NodeBoxProps) {
   const toggleable = !!(placement.childCount || node?.expandable)
@@ -271,10 +271,10 @@ const NodeBox = memo(function NodeBox({
   const presentation = getNodePresentation?.(context)
   const label = placement.more ? `Show more · ${placement.more.remaining} hidden` : node?.label ?? placement.id
   const defaults: CSSProperties = presentation?.className ? {} : {
-    border: `1px ${placement.more ? 'dashed' : 'solid'} ${selected ? colors.selection : colors.border}`,
-    borderRadius: 8, background: colors.node, color: colors.text, padding: '0 10px',
+    border: `1px ${placement.more ? 'dashed' : 'solid'} ${selected ? colours.selection : colours.border}`,
+    borderRadius: 8, background: colours.node, color: colours.text, padding: '0 10px',
     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-    opacity: dimmed ? 0.4 : 1, cursor: 'pointer', boxShadow: selected ? `0 0 0 1px ${colors.selection}` : undefined,
+    opacity: dimmed ? 0.4 : 1, cursor: 'pointer', boxShadow: selected ? `0 0 0 1px ${colours.selection}` : undefined,
   }
   return <div role="treeitem" tabIndex={focusable ? 0 : -1} aria-level={placement.depth + 1}
     aria-selected={selected} aria-expanded={toggleable ? placement.expanded : undefined}
@@ -290,7 +290,7 @@ const NodeBox = memo(function NodeBox({
     onDoubleClick={() => { if (toggleable) toggle(placement) }}
   >
     {renderNode ? renderNode(context) : <>
-      {detail === 'minimal' ? <span aria-hidden style={{ width: '65%', height: 5, background: colors.border, borderRadius: 3 }} /> : label}
+      {detail === 'minimal' ? <span aria-hidden style={{ width: '65%', height: 5, background: colours.border, borderRadius: 3 }} /> : label}
       {toggleable && detail !== 'minimal' && <button type="button" tabIndex={-1}
         aria-label={placement.expanded ? 'Collapse' : 'Expand'}
         onClick={event => { event.stopPropagation(); toggle(placement) }}>{placement.expanded ? '−' : '+'}</button>}

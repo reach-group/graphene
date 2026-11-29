@@ -313,17 +313,17 @@ export class GrapheneCore implements GraphHandle {
     this.storePositions()
     this.collapsing.clear()
     this.collapseUntil = 0
-    const prioritized = new Set(this.selected)
-    if (this.focusRegion) prioritized.add(this.focusRegion)
+    const prioritised = new Set(this.selected)
+    if (this.focusRegion) prioritised.add(this.focusRegion)
     const aggregate = this.view.edges.find(edge => edge.id === this.selectedEdge)
     const selectedEdge = aggregate ?? (this.selectedEdge != null ? this.model.edgesById.get(this.selectedEdge) : undefined)
     if (selectedEdge) {
-      prioritized.add(selectedEdge.source)
-      prioritized.add(selectedEdge.target)
+      prioritised.add(selectedEdge.source)
+      prioritised.add(selectedEdge.target)
     }
 
     const previousIndices = this.indices
-    this.view = this.model.visible(this.collapsed, prioritized,
+    this.view = this.model.visible(this.collapsed, prioritised,
       budget(this.options.nodeBudget, 6000), budget(this.options.edgeBudget, 18000), aggregate?.members[0] ?? this.selectedEdge, this.options.filters)
     this.indices = new Map(this.view.nodes.map((node, index) => [node.id, index]))
     this.positions = new Float32Array(this.view.nodes.length * 3)

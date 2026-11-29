@@ -42,7 +42,7 @@ function createBenchmark(count: number, density: Density, scenario: Scenario, di
       const gpuTimes: number[] = []
       const latencies: number[] = []
       const drawCalls: number[] = []
-      const center = { clientX: host.clientWidth / 2, clientY: host.clientHeight / 2 }
+      const centre = { clientX: host.clientWidth / 2, clientY: host.clientHeight / 2 }
       const event = (type: string, key: string) => host.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true }))
       let direction = 'd'
       host.focus()
@@ -57,7 +57,7 @@ function createBenchmark(count: number, density: Density, scenario: Scenario, di
         if (last >= nextInput) {
           const deltaY = Number(latencies.length % 2 === 0) * 20 - 10
           dispatchedAt = performance.now()
-          host.dispatchEvent(new WheelEvent('wheel', { ...center, deltaY, cancelable: true }))
+          host.dispatchEvent(new WheelEvent('wheel', { ...centre, deltaY, cancelable: true }))
           nextInput = last + 100
         }
         if (last >= nextDirection) {

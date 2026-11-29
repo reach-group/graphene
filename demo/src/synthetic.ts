@@ -1,6 +1,6 @@
 import type { GraphEdge, GraphNode } from '@reach-group/graphene-react/core'
 
-export type Scenario = 'project' | 'software' | 'organization' | 'knowledge' | 'database' | 'business'
+export type Scenario = 'project' | 'software' | 'organisation' | 'knowledge' | 'database' | 'business'
 export type Density = 'sparse' | 'dense'
 
 export interface ScenarioInfo {
@@ -31,7 +31,7 @@ export const scenarios: readonly ScenarioInfo[] = [
     relations: ['depends on', 'imports', 'publishes to'], nodeType: 'Module', groupType: 'Subsystem',
   },
   {
-    id: 'organization', title: 'Organizational structure', category: 'People',
+    id: 'organisation', title: 'Organisational structure', category: 'People',
     root: 'Aster Collective', groups: ['Engineering', 'Product', 'Design', 'Operations', 'Research', 'People'],
     nouns: ['Lead', 'Analyst', 'Coordinator', 'Associate', 'Manager', 'Partner', 'Specialist', 'Advisor', 'Director', 'Principal', 'Engineer', 'Strategist'],
     relations: ['reports to', 'collaborates with', 'advises'], nodeType: 'Role', groupType: 'Department',
@@ -40,11 +40,11 @@ export const scenarios: readonly ScenarioInfo[] = [
     id: 'knowledge', title: 'Knowledge graph', category: 'Research',
     root: 'Systems atlas', groups: ['Computation', 'Biology', 'Economics', 'Philosophy', 'Mathematics', 'Sociology'],
     nouns: ['Network', 'Emergence', 'Dynamics', 'Inference', 'Topology', 'Equilibrium', 'Feedback', 'Structure', 'Uncertainty', 'Adaptation', 'Prediction', 'Model'],
-    relations: ['references', 'influences', 'generalizes'], nodeType: 'Concept', groupType: 'Field',
+    relations: ['references', 'influences', 'generalises'], nodeType: 'Concept', groupType: 'Field',
   },
   {
     id: 'database', title: 'Database relationships', category: 'Data',
-    root: 'Data warehouse', groups: ['Accounts', 'Events', 'Catalog', 'Orders', 'Billing', 'Audit'],
+    root: 'Data warehouse', groups: ['Accounts', 'Events', 'Catalogue', 'Orders', 'Billing', 'Audit'],
     nouns: ['record', 'ledger', 'status', 'history', 'snapshot', 'tag', 'index', 'mapping', 'detail', 'log', 'event', 'lookup'],
     relations: ['references', 'joins', 'feeds'], nodeType: 'Table', groupType: 'Schema',
   },
@@ -56,7 +56,7 @@ export const scenarios: readonly ScenarioInfo[] = [
   },
 ]
 
-const colors = ['#a78bfa', '#50d6a7', '#6aa9ff', '#f5bc67', '#f186ab', '#70d9e4']
+const colours = ['#a78bfa', '#50d6a7', '#6aa9ff', '#f5bc67', '#f186ab', '#70d9e4']
 
 export interface SyntheticGroup {
   id: string
@@ -77,7 +77,7 @@ export function createSyntheticGraph(kind: Scenario, count: number, density: Den
   const scenario = scenarios.find(option => option.id === kind) ?? scenarios[1]
   const groupCount = Math.min(scenario.groups.length, Math.max(0, size - 1))
   const groups = scenario.groups.slice(0, groupCount).map((label, index) => ({
-    id: `group-${index}`, color: colors[index], label, count: 1,
+    id: `group-${index}`, color: colours[index], label, count: 1,
   }))
   const nodes: GraphNode[] = []
   const edges: GraphEdge[] = []
@@ -137,12 +137,12 @@ export function createSyntheticGraph(kind: Scenario, count: number, density: Den
     const siblings = members[groupIndex]
     connect(node.id, node.parentId ?? 'root')
     const inGroup = siblings[random(siblings.length)]
-    const neighbor = members[(groupIndex + 1 + random(Math.max(1, groupCount - 1))) % groupCount]
-    connect(node.id, index % 4 ? inGroup : neighbor[random(neighbor.length)], index % 3, index % 7 !== 0)
+    const neighbour = members[(groupIndex + 1 + random(Math.max(1, groupCount - 1))) % groupCount]
+    connect(node.id, index % 4 ? inGroup : neighbour[random(neighbour.length)], index % 3, index % 7 !== 0)
     if (index % 19 === 0) connect(node.id, 'root', 2)
     if (density === 'dense') {
       for (let extra = 0; extra < 10; extra++) {
-        const adjacent = extra % 3 ? siblings : neighbor
+        const adjacent = extra % 3 ? siblings : neighbour
         connect(node.id, adjacent[random(adjacent.length)], extra % 3, extra % 5 !== 0)
       }
     }
@@ -168,15 +168,15 @@ const projectModules = [
 ]
 const workPatterns = [
   'Acceptance criteria', 'Fallback handling', 'Telemetry', 'Edge cases',
-  'Localization', 'Recovery notes', 'Staging check', 'Load testing',
+  'Localisation', 'Recovery notes', 'Staging check', 'Load testing',
   'Regression tests', 'Permissions', 'Launch feedback', 'Rollout checklist',
 ]
 const priorities = ['Critical', 'High', 'Normal', 'Low']
 const statuses = ['Blocked', 'In progress', 'In review', 'Ready', 'Done', 'Backlog']
-const labels = ['Launch', 'Reliability', 'Accessibility', 'Security', 'Performance', 'Analytics', 'Localization', 'Support']
+const labels = ['Launch', 'Reliability', 'Accessibility', 'Security', 'Performance', 'Analytics', 'Localisation', 'Support']
 const exceptions = [
-  { task: 0, label: 'Resolve wallet authorization loop', cause: 'Circular dependency', clusterId: 'authorization' },
-  { task: 2, label: 'Unblock callback verification', cause: 'Critical blocker', clusterId: 'authorization' },
+  { task: 0, label: 'Resolve wallet authorisation loop', cause: 'Circular dependency', clusterId: 'authorisation' },
+  { task: 2, label: 'Unblock callback verification', cause: 'Critical blocker', clusterId: 'authorisation' },
   { task: 4, label: 'Complete overdue fraud sign-off', cause: 'Overdue review', clusterId: 'approval' },
 ]
 
@@ -198,7 +198,7 @@ function createProjectGraph(size: number, density: Density): SyntheticGraph {
   const project = { project: projectName }
   nodes.push({ id: root, label: projectName, type: 'Project', spatialRole: 'core', weight: 18, color: '#e8deff', metadata: project })
   for (let team = 0; team < projectTeams.length && nodes.length < size; team++) {
-    const group = { id: `group-${team}`, label: projectTeams[team], color: colors[team], count: 1 }
+    const group = { id: `group-${team}`, label: projectTeams[team], color: colours[team], count: 1 }
     groups.push(group)
     nodes.push({ id: group.id, label: group.label, type: 'Team', parentId: root, groupId: group.id, color: group.color, weight: 9,
       metadata: { ...project, team: group.label } })

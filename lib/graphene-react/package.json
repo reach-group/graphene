@@ -1,11 +1,11 @@
 {
   "name": "@reach-group/graphene-react",
-  "version": "0.2.1",
-  "description": "Interactive graph visualization and tree rendering for React, with a framework-free visualization core",
+  "version": "0.3.0",
+  "description": "Interactive graph visualisation and tree rendering for React, with a framework-free visualisation core",
   "keywords": [
     "react",
     "graph",
-    "graph-visualization",
+    "graph-visualisation",
     "webgl",
     "canvas",
     "threejs"
@@ -46,14 +46,24 @@
         "default": "./dist/core.cjs"
       }
     },
-    "./visualization": {
+    "./visualisation": {
       "import": {
-        "types": "./dist/visualization.d.ts",
-        "default": "./dist/visualization.js"
+        "types": "./dist/visualisation.d.ts",
+        "default": "./dist/visualisation.js"
       },
       "require": {
-        "types": "./dist/cjs/visualization.d.ts",
-        "default": "./dist/visualization.cjs"
+        "types": "./dist/cjs/visualisation.d.ts",
+        "default": "./dist/visualisation.cjs"
+      }
+    },
+    "./visualization": {
+      "import": {
+        "types": "./dist/visualisation.d.ts",
+        "default": "./dist/visualisation.js"
+      },
+      "require": {
+        "types": "./dist/cjs/visualisation.d.ts",
+        "default": "./dist/visualisation.cjs"
       }
     },
     "./tree": {

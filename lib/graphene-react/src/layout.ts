@@ -229,8 +229,8 @@ function clusteredSeed(input: LayoutInput, positions: Float32Array, spherical: b
   patches.forEach((patch, patchIndex) => {
     const angle = tau * patchIndex / patches.length
     const [sx, sy] = sunflower(patches.length, patchIndex)
-    const centerX = patches.length < 12 ? flatRing * Math.cos(angle) : sx * flatSpread
-    const centerY = patches.length < 12 ? flatRing * Math.sin(angle) : sy * flatSpread
+    const centreX = patches.length < 12 ? flatRing * Math.cos(angle) : sx * flatSpread
+    const centreY = patches.length < 12 ? flatRing * Math.sin(angle) : sy * flatSpread
     const [ax, ay, az] = fibonacci(patches.length, patchIndex)
     const tangentLength = Math.hypot(ax, az)
     const ux = az / tangentLength
@@ -258,8 +258,8 @@ function clusteredSeed(input: LayoutInput, positions: Float32Array, spherical: b
           positions[offset + 1] = radius * (ay * normal + vy * localY * tangent)
           positions[offset + 2] = radius * (az * normal + (uz * localX + vz * localY) * tangent)
         } else {
-          positions[offset] = centerX + localX * patch.radius
-          positions[offset + 1] = centerY + localY * patch.radius
+          positions[offset] = centreX + localX * patch.radius
+          positions[offset + 1] = centreY + localY * patch.radius
         }
         const branch = local.children[node]
         if (branch) {
@@ -444,7 +444,7 @@ function hierarchySeed(input: LayoutInput, positions: Float32Array) {
       positions[offset] = (center - (leaves - 1) * 0.5) * 16
       positions[offset + 1] = (maxDepth * 0.5 - depth[node]) * 22
       if (input.dimension === '3d') {
-        // Stagger populated tiers while keeping parents centered over their branch.
+        // Stagger populated tiers while keeping parents centred over their branch.
         positions[offset + 2] = ((layer[depth[node]]++ % 3) - 1) * 12
       }
     }

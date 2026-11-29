@@ -42,16 +42,16 @@ export const treeThemes = {
 } satisfies Record<Mode, TreeTheme>
 
 /** Darkens the dark-mode hues so the same data stays legible on white. */
-export function createColorResolver(mode: Mode) {
-  const colors = new Map<string, string>()
+export function createColourResolver(mode: Mode) {
+  const colours = new Map<string, string>()
   return (color: string | undefined) => {
     if (mode === 'dark' || !color) return color
-    let resolved = colors.get(color)
+    let resolved = colours.get(color)
     if (!resolved) {
       const rgb = Number.parseInt(color.slice(1), 16)
       const channels = [rgb >> 16, (rgb >> 8) & 255, rgb & 255]
       resolved = `#${channels.map(channel => Math.round(channel * .63).toString(16).padStart(2, '0')).join('')}`
-      colors.set(color, resolved)
+      colours.set(color, resolved)
     }
     return resolved
   }

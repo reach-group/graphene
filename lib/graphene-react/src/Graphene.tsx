@@ -102,5 +102,11 @@ export function Graphene({
   </div>
 }
 
-export { Graphene as GraphVisualization }
+export {
+  Graphene as GraphVisualisation,
+  /** @deprecated Use GraphVisualisation. */
+  Graphene as GraphVisualization,
+}
+export type GraphVisualisationProps = GrapheneProps
+/** @deprecated Use GraphVisualisationProps. */
 export type GraphVisualizationProps = GrapheneProps

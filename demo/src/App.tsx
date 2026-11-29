@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { GraphVisualization } from '@reach-group/graphene-react/visualization'
-import type { Dimension, GraphAppearance, GraphEdge, GraphEffects, GraphFilters, GraphHandle, GraphNode, GraphStats, LayoutName } from '@reach-group/graphene-react/visualization'
+import { GraphVisualisation } from '@reach-group/graphene-react/visualisation'
+import type { Dimension, GraphAppearance, GraphEdge, GraphEffects, GraphFilters, GraphHandle, GraphNode, GraphStats, LayoutName } from '@reach-group/graphene-react/visualisation'
 import { createSyntheticGraph, scenarios } from './synthetic'
 import type { Density, Scenario } from './synthetic'
 import { DemoSwitch, Icon, IconButton, Segmented, SelectField, SiteHeader, Switch } from './ui'
-import { categorical, createColorResolver, crimson, graphThemes, neutral } from './graph-theme'
+import { categorical, createColourResolver, crimson, graphThemes, neutral } from './graph-theme'
 import { useTheme } from './theme'
 import { TreeExample } from './TreeExample'
 import { Documentation } from './Documentation'
@@ -68,7 +68,7 @@ function meta(node: GraphNode, key: string) {
   return typeof value === 'string' ? value : undefined
 }
 
-function colorForField(node: GraphNode, field: VisualField) {
+function colourForField(node: GraphNode, field: VisualField) {
   if (field === 'group' || field === 'team') return node.color
   const value = field === 'type' ? node.type : meta(node, field)
   if (!value) return neutral
@@ -79,7 +79,8 @@ function colorForField(node: GraphNode, field: VisualField) {
 }
 
 function readView() {
-  if (location.hash === '#visualization') return 'visualization'
+  // Earlier releases linked to the #visualization spelling.
+  if (location.hash === '#visualisation' || location.hash === '#visualization') return 'visualisation'
   if (location.hash === '#tree') return 'tree'
   return 'docs'
 }
@@ -97,11 +98,11 @@ export default function App() {
     else window.scrollTo(0, 0)
   }, [view])
   if (view === 'tree') return <TreeExample />
-  if (view === 'visualization') return <VisualizationExample />
+  if (view === 'visualisation') return <VisualisationExample />
   return <Documentation />
 }
 
-function VisualizationExample() {
+function VisualisationExample() {
   const graph = useRef<GraphHandle>(null)
   const activityNumber = useRef(0)
   const follow = useRef(false)
@@ -129,7 +130,7 @@ function VisualizationExample() {
   const [dragNodes, setDragNodes] = useState(true)
   const interactions = useMemo(() => ({ dragNodes }), [dragNodes])
   const [error, setError] = useState('')
-  const [colorField, setColorField] = useState<VisualField>('group')
+  const [colourField, setColourField] = useState<VisualField>('group')
   const [sizeField, setSizeField] = useState<SizeField>('importance')
   const [groupField, setGroupField] = useState<VisualField>('group')
   const [spatialGrouping, setSpatialGrouping] = useState(false)
@@ -181,7 +182,7 @@ function VisualizationExample() {
     if (groupField === 'group') return undefined
     return node => groupField === 'type' ? node.type : meta(node, groupField) ?? 'Unassigned'
   }, [groupField])
-  const resolveColor = useMemo(() => createColorResolver(theme), [theme])
+  const resolveColour = useMemo(() => createColourResolver(theme), [theme])
   const featured = externalNodes[0]?.id
   const displayNodes = useMemo(() => customLabel && featured
     ? externalNodes.map(node => node.id === featured ? { ...node, labelLeadingSpace: 18 } : node)
@@ -190,16 +191,16 @@ function VisualizationExample() {
     ? new Map([[featured, <span key={featured} className="graph-demo__label-dot" />]])
     : undefined, [customLabel, featured])
   const appearance = useMemo<GraphAppearance>(() => ({
-    colorBy: theme === 'dark' && colorField === 'group' ? undefined : node => resolveColor(colorForField(node, colorField)),
+    colorBy: theme === 'dark' && colourField === 'group' ? undefined : node => resolveColour(colourForField(node, colourField)),
     sizeBy: sizeField === 'importance' ? undefined
       : (node, connectivity) => sizeField === 'connectivity'
         ? Math.min(5, 1.05 + Math.log2(1 + connectivity) * .44)
         : .85 + (typeof node.metadata?.effort === 'number' ? node.metadata.effort * .33 : .6),
     groupBy,
     layoutGroupBy: spatialGrouping ? groupBy : undefined,
-    anomaly: { color: resolveColor(anomalyStyle.color), outline: resolveColor(anomalyStyle.outline) },
+    anomaly: { color: resolveColour(anomalyStyle.color), outline: resolveColour(anomalyStyle.outline) },
     farOpacity: theme === 'light' ? .44 : .32,
-  }), [colorField, sizeField, groupBy, resolveColor, spatialGrouping, theme])
+  }), [colourField, sizeField, groupBy, resolveColour, spatialGrouping, theme])
   const filters = useMemo<GraphFilters>(() => ({
     showAttributeNodes,
     node: nodeType || status || hiddenAttributeTypes.size ? node =>
@@ -317,7 +318,7 @@ function VisualizationExample() {
     setLayout('spherical')
     setCustomLabel(false)
     setDragNodes(true)
-    setColorField('group')
+    setColourField('group')
     setSizeField('importance')
     setGroupField('group')
     setSpatialGrouping(false)
@@ -342,7 +343,7 @@ function VisualizationExample() {
     setNodeType('')
     setEdgeType('')
     setStatus('')
-    setColorField('group')
+    setColourField('group')
     setSizeField('importance')
     setGroupField('group')
     setSpatialGrouping(false)
@@ -440,7 +441,7 @@ function VisualizationExample() {
             <h2>Appearance</h2>
             <Switch label="Custom label content" checked={customLabel} onChange={setCustomLabel} />
             <Switch label="Drag nodes" checked={dragNodes} onChange={setDragNodes} />
-            <SelectField id="demo-color" label="Color by" value={colorField} choices={fields} onChange={setColorField} />
+            <SelectField id="demo-colour" label="Colour by" value={colourField} choices={fields} onChange={setColourField} />
             <SelectField id="demo-size" label="Size by" value={sizeField} choices={[
               { value: 'importance', label: 'Importance' },
               { value: 'connectivity', label: 'Connectivity' },
@@ -524,7 +525,7 @@ function VisualizationExample() {
 
         <section className="graph-demo__stage" aria-label="Graph visualisation">
           <div className="graph-demo__surface">
-            <GraphVisualization
+            <GraphVisualisation
               key={scenario} ref={graph} nodes={displayNodes} edges={data.edges} dimension={dimension} layout={layout} theme={graphThemes[theme]} effects={effects}
               appearance={appearance} labelContent={labelContent} interactions={interactions} filters={filters} highlightDepth={highlightDepth}
               onNodeSelect={selectNode} onEdgeSelect={selectEdge} onNodeExpand={trackExpand} onNodeCollapse={trackCollapse}
@@ -533,7 +534,7 @@ function VisualizationExample() {
           </div>
 
           <div className="graph-demo__stage-heading">
-            <DemoSwitch current="visualization" />
+            <DemoSwitch current="visualisation" />
             <h1>{isProject ? example.root : example.title}</h1>
             <div className="graph-demo__dataset">
               <select className="ui-select" aria-label="Dataset" title="Choose a dataset"
@@ -556,7 +557,7 @@ function VisualizationExample() {
                 </header>
                 {data.groups.map(group => (
                   <button type="button" key={group.id} onClick={() => showNode(group.id)}>
-                    <span className="graph-demo__dot" style={{ background: resolveColor(group.color) }} />
+                    <span className="graph-demo__dot" style={{ background: resolveColour(group.color) }} />
                     <span>{group.label}</span>
                     <span className="graph-demo__group-count">{number.format(group.count)}</span>
                   </button>
@@ -565,7 +566,7 @@ function VisualizationExample() {
                   <h2>Anomalies</h2>
                   {anomalyNodes.slice(0, 5).map(node => (
                     <button type="button" key={node.id} onClick={() => showNode(node.id)} title={node.label}>
-                      <span className="graph-demo__dot" style={{ background: resolveColor(anomalyStyle.color) }} />
+                      <span className="graph-demo__dot" style={{ background: resolveColour(anomalyStyle.color) }} />
                       <span>{meta(node, 'exception') ?? meta(node, 'issue') ?? node.label}</span>
                     </button>
                   ))}
@@ -579,11 +580,11 @@ function VisualizationExample() {
                 </header>
                 {summary ? (
                   <>
-                    <h3><span className="graph-demo__dot" style={{ background: resolveColor(summaryMarked ? anomalyStyle.color : colorForField(summary, colorField)) }} />{summary.label ?? summary.id}</h3>
+                    <h3><span className="graph-demo__dot" style={{ background: resolveColour(summaryMarked ? anomalyStyle.color : colourForField(summary, colourField)) }} />{summary.label ?? summary.id}</h3>
                     <p>{summary.type ?? 'Node'}{meta(summary, 'issue') ? ` · ${meta(summary, 'issue')}` : ''}{selectionCount > 1 ? ` · ${selectionCount} selected` : ''}</p>
                     {isProject && summary.type === 'Work item' && <div className="graph-demo__attributes" aria-label="Work item attributes">
                       {[meta(summary, 'priority'), meta(summary, 'status'), meta(summary, 'label')].map(value =>
-                        value && <span key={value} style={{ '--chip-accent': resolveColor(signals[value]) } as CSSProperties}>{value}</span>)}
+                        value && <span key={value} style={{ '--chip-accent': resolveColour(signals[value]) } as CSSProperties}>{value}</span>)}
                       {summary.metadata?.effort != null && <span>{String(summary.metadata.effort)} pts</span>}
                     </div>}
                     {summaryMarked && <p className="graph-demo__anomaly-reason">{meta(summary, 'exception') ?? 'Spatial anomaly'}</p>}
@@ -640,7 +641,7 @@ function VisualizationExample() {
       </div>
 
       <footer className="graph-demo__status">
-        <span className="graph-demo__backend"><i className="graph-demo__status-dot" data-ready={stats ? '' : undefined} />{stats?.backend === 'canvas' ? 'Canvas' : stats?.backend === 'webgl' ? 'WebGL' : 'Initializing'}</span>
+        <span className="graph-demo__backend"><i className="graph-demo__status-dot" data-ready={stats ? '' : undefined} />{stats?.backend === 'canvas' ? 'Canvas' : stats?.backend === 'webgl' ? 'WebGL' : 'Initialising'}</span>
         {stats && <span>{number.format(stats.visibleNodes)} nodes visible</span>}
         {stats && <span>{number.format(stats.visibleEdges)} edges visible</span>}
         <span className="graph-demo__status-layout">{layoutChoices.find(item => item.value === layout)?.label} layout</span>
@@ -654,7 +655,7 @@ function VisualizationExample() {
           </header>
           <dl>
             <div><dt>Navigate</dt><dd>Drag to orbit in 3D or pan in 2D. In 3D, hold Shift or use the middle button to pan.</dd></div>
-            <div><dt>Zoom</dt><dd>Scroll toward the point of interest, or pinch with two fingers.</dd></div>
+            <div><dt>Zoom</dt><dd>Scroll towards the point of interest, or pinch with two fingers.</dd></div>
             <div><dt>Select</dt><dd>Click a node or edge. Hold Shift to select multiple nodes.</dd></div>
             <div><dt>Explore hierarchy</dt><dd>Double-click a group to expand or collapse it. Double-click a leaf to focus. Use the bracket keys to move to a parent or child.</dd></div>
             <div><dt>Move</dt><dd>Drag nodes to reposition them. Use WASD or arrow keys for camera movement, Q/E for elevation, and Shift to move faster. Press F to fit the view.</dd></div>

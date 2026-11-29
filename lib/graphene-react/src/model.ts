@@ -17,7 +17,7 @@ interface Containment {
   anomalies: string[]
 }
 
-function normalizeNodes(input: readonly GraphNode[]) {
+function normaliseNodes(input: readonly GraphNode[]) {
   const nodes = new Map<string, GraphNode>()
   const pending = input.map(node => ({ node, parent: undefined as string | undefined })).reverse()
   while (pending.length) {
@@ -75,7 +75,7 @@ export class GraphModel {
   private containment: Containment
 
   constructor(nodes: readonly GraphNode[], edges: readonly GraphEdge[] = []) {
-    this.nodeById = normalizeNodes(nodes)
+    this.nodeById = normaliseNodes(nodes)
     this.containment = indexContainment(this.nodeById)
     for (const edge of edges) {
       if (this.edgesById.has(edge.id)) throw new Error(`Duplicate edge "${edge.id}"`)
@@ -88,7 +88,7 @@ export class GraphModel {
   }
 
   update(update: GraphUpdate): void {
-    const nodeChanges = normalizeNodes(update.upsertNodes ?? [])
+    const nodeChanges = normaliseNodes(update.upsertNodes ?? [])
     const removeNodes = new Set(update.removeNodeIds)
     const edgeChanges = new Map<string, GraphEdge>()
     for (const edge of update.upsertEdges ?? []) {
@@ -126,8 +126,8 @@ export class GraphModel {
     for (const id of removedEdges) rememberPreviousEndpoints(id)
     for (const id of edgeChanges.keys()) rememberPreviousEndpoints(id)
     for (const endpoint of affected) {
-      const neighbors = this.adjacency.get(endpoint)!
-      const retained = neighbors.filter(edge => !removedEdges.has(edge.id) && !edgeChanges.has(edge.id))
+      const neighbours = this.adjacency.get(endpoint)!
+      const retained = neighbours.filter(edge => !removedEdges.has(edge.id) && !edgeChanges.has(edge.id))
       if (retained.length) this.adjacency.set(endpoint, retained)
       else this.adjacency.delete(endpoint)
     }
@@ -142,8 +142,8 @@ export class GraphModel {
   }
 
   private addIncidentEdge(endpoint: string, edge: GraphEdge) {
-    const neighbors = this.adjacency.get(endpoint)
-    if (neighbors) neighbors.push(edge)
+    const neighbours = this.adjacency.get(endpoint)
+    if (neighbours) neighbours.push(edge)
     else this.adjacency.set(endpoint, [edge])
   }
 
@@ -207,10 +207,10 @@ export class GraphModel {
       if (admitted.size >= anomalyLimit) break
       add(id)
     }
-    const neighborLimit = admitted.size + Math.ceil((nodeBudget - admitted.size) * 0.5)
+    const neighbourLimit = admitted.size + Math.ceil((nodeBudget - admitted.size) * 0.5)
     for (const id of preferred) {
       for (const edge of this.adjacency.get(id) ?? []) {
-        if (admitted.size >= neighborLimit) break
+        if (admitted.size >= neighbourLimit) break
         if (!admitsEdge || admitsEdge(edge)) add(edge.source === id ? edge.target : edge.source)
       }
     }

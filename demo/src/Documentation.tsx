@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
-import { GraphVisualization } from '@reach-group/graphene-react/visualization'
-import type { Dimension, GraphEdge, GraphEffects, GraphNode, GraphViewportHandle } from '@reach-group/graphene-react/visualization'
+import { GraphVisualisation } from '@reach-group/graphene-react/visualisation'
+import type { Dimension, GraphEdge, GraphEffects, GraphNode, GraphViewportHandle } from '@reach-group/graphene-react/visualisation'
 import { TreeGraph } from '@reach-group/graphene-react/tree'
 import type { TreeDirection, TreeEdge, TreeModel } from '@reach-group/graphene-react/tree'
 import { HexMark, Icon, IconButton, Segmented, SiteHeader } from './ui'
-import { categorical, createColorResolver, graphThemes, treeThemes } from './graph-theme'
+import { categorical, createColourResolver, graphThemes, treeThemes } from './graph-theme'
 import { useTheme } from './theme'
 import type { Mode } from './theme'
 import { highlight } from './highlight'
@@ -15,7 +15,7 @@ import './Documentation.css'
 const install = 'npm install @reach-group/graphene-react react@^19 react-dom@^19'
 const installShort = 'npm i @reach-group/graphene-react'
 
-const visualizationExample = `import { GraphVisualization } from '@reach-group/graphene-react/visualization'
+const visualisationExample = `import { GraphVisualisation } from '@reach-group/graphene-react/visualisation'
 
 const nodes = [
   { id: 'app', label: 'Application' },
@@ -30,7 +30,7 @@ const edges = [
 
 export function ServiceMap() {
   return (
-    <GraphVisualization
+    <GraphVisualisation
       nodes={nodes}
       edges={edges}
       dimension="2d"
@@ -108,9 +108,9 @@ const previewTree: TreeModel = {
 
 const previewEffects: GraphEffects = { transitions: true, highlights: true, groupLabels: false }
 const previewAppearance = { farOpacity: 0.55 }
-const previewColors = {
+const previewColours = {
   dark: previewNodes,
-  light: previewNodes.map(node => ({ ...node, color: createColorResolver('light')(node.color) })),
+  light: previewNodes.map(node => ({ ...node, color: createColourResolver('light')(node.color) })),
 } satisfies Record<Mode, readonly GraphNode[]>
 
 function useCopy(text: string) {
@@ -158,7 +158,7 @@ function InstallLine() {
   </div>
 }
 
-/** The banner's hexagonal lattice, faded toward the edges. */
+/** The banner's hexagonal lattice, faded towards the edges. */
 function Lattice() {
   return <svg className="docs-lattice" aria-hidden="true" focusable="false">
     <defs>
@@ -171,13 +171,13 @@ function Lattice() {
 }
 
 function LivePreview({ theme }: { theme: Mode }) {
-  const [renderer, setRenderer] = useState<'visualization' | 'tree'>('visualization')
+  const [renderer, setRenderer] = useState<'visualisation' | 'tree'>('visualisation')
   const [dimension, setDimension] = useState<Dimension>('3d')
   const [direction, setDirection] = useState<TreeDirection>('vertical')
   const [selection, setSelection] = useState<string>()
   const [failed, setFailed] = useState(false)
   const camera = useRef<GraphViewportHandle>(null)
-  const visual = renderer === 'visualization'
+  const visual = renderer === 'visualisation'
   const related = useMemo(() => {
     const ids = new Set<string>()
     for (const { source, target } of previewEdges) {
@@ -189,19 +189,19 @@ function LivePreview({ theme }: { theme: Mode }) {
   return <section className="docs-preview" id="preview" aria-label="Live preview">
     <div className="docs-preview__header">
       <Segmented label="Preview renderer" value={renderer} onChange={setRenderer}
-        choices={[{ value: 'visualization', label: 'Visualisation' }, { value: 'tree', label: 'Tree Graph' }]} />
+        choices={[{ value: 'visualisation', label: 'Visualisation' }, { value: 'tree', label: 'Tree Graph' }]} />
       <a className="docs-text-link" href={`#${renderer}`}>Open playground</a>
     </div>
     <div className="docs-preview__viewport">
       {visual ? failed ? <p role="status">Visualisation could not load. Try the Tree Graph preview.</p> : (
-        <GraphVisualization
+        <GraphVisualisation
           aria-label="Visualisation preview"
           viewportRef={camera}
           centreNodeId={selection ?? 'launch'}
           fitKey={dimension}
           dimension={dimension}
           layout={dimension === '3d' ? 'spherical' : 'clustered'}
-          nodes={previewColors[theme]}
+          nodes={previewColours[theme]}
           edges={previewEdges}
           theme={graphThemes[theme]}
           effects={previewEffects}
@@ -236,15 +236,15 @@ function LivePreview({ theme }: { theme: Mode }) {
 }
 
 function Quickstart() {
-  const [example, setExample] = useState<'visualization' | 'tree'>('visualization')
-  const visual = example === 'visualization'
+  const [example, setExample] = useState<'visualisation' | 'tree'>('visualisation')
+  const visual = example === 'visualisation'
   return <section id="quickstart" className="docs-section">
     <h2>Quick start</h2>
     <p>Give either renderer a container with a height. Supply your own data and connect the callbacks to your application.</p>
     <Segmented className="docs-quickstart__choices" label="Quick-start example" value={example} onChange={setExample}
-      choices={[{ value: 'visualization', label: 'Visualisation' }, { value: 'tree', label: 'Tree Graph' }]} />
+      choices={[{ value: 'visualisation', label: 'Visualisation' }, { value: 'tree', label: 'Tree Graph' }]} />
     <CodeSample key={example} label="Copy quick-start example" title={visual ? 'ServiceMap.tsx' : 'DocumentTree.tsx'}
-      code={visual ? visualizationExample : treeExample} />
+      code={visual ? visualisationExample : treeExample} />
     <a className="docs-text-link" href={`#${example}`}>Try the {visual ? 'Visualisation' : 'Tree Graph'} playground</a>
   </section>
 }
@@ -255,7 +255,7 @@ function Reference() {
     <p>Import a renderer by subpath. The package root also exports both React renderers.</p>
     <div className="docs-reference">
       <article>
-        <h3>GraphVisualization <code className="docs-import">@reach-group/graphene-react/visualization</code></h3>
+        <h3>GraphVisualisation <code className="docs-import">@reach-group/graphene-react/visualisation</code></h3>
         <dl>
           <div><dt>Data</dt><dd><code>nodes</code>, <code>edges</code>, <code>filters</code></dd></div>
           <div><dt>Layout</dt><dd><code>dimension</code>, <code>layout</code>, external positions</dd></div>

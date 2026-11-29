@@ -14,15 +14,15 @@ const palette = [
   '#e4b275', '#8ac8a1', '#7dc3ef', '#c1cb82',
 ]
 const pickCell = 28
-const colorCache = new Map<string, Color>()
-const maxColorCache = 4096
+const colourCache = new Map<string, Color>()
+const maxColourCache = 4096
 
-function getColor(value: string): Color {
-  let color = colorCache.get(value)
+function getColour(value: string): Color {
+  let color = colourCache.get(value)
   if (!color) {
     color = new Color(value)
-    if (colorCache.size >= maxColorCache) colorCache.clear()
-    colorCache.set(value, color)
+    if (colourCache.size >= maxColourCache) colourCache.clear()
+    colourCache.set(value, color)
   }
   return color
 }
@@ -82,11 +82,11 @@ const nodeVertex = /* glsl */ `
   varying vec3 vOutline;
   varying vec2 vRing;
   void main() {
-    vec4 center = viewMatrix * vec4(aNode.xyz, 1.);
+    vec4 centre = viewMatrix * vec4(aNode.xyz, 1.);
     vLocal = position.xy * (1. + aShape.x + aShape.y + aShape.z);
-    center.xy += vLocal * aNode.w;
-    gl_Position = projectionMatrix * center;
-    vFill = vec4(aFill.rgb, aFill.a * max(aOutline.a, depthOpacity(-center.z)));
+    centre.xy += vLocal * aNode.w;
+    gl_Position = projectionMatrix * centre;
+    vFill = vec4(aFill.rgb, aFill.a * max(aOutline.a, depthOpacity(-centre.z)));
     vOutline = aOutline.rgb;
     vRing = vec2(1. + aShape.y, aShape.z);
   }
@@ -118,7 +118,7 @@ class BillboardBatch {
   private readonly geometry = new InstancedBufferGeometry()
   private readonly material: ShaderMaterial
   private capacity = 0
-  private center = new Float32Array()
+  private centre = new Float32Array()
   private fill = new Float32Array()
   private outline = new Float32Array()
   private shape = new Float32Array()
@@ -146,11 +146,11 @@ class BillboardBatch {
     if (required <= this.capacity) return
     this.geometry.dispose()
     this.capacity = nextCapacity(required)
-    this.center = new Float32Array(this.capacity * 4)
+    this.centre = new Float32Array(this.capacity * 4)
     this.fill = new Float32Array(this.capacity * 4)
     this.outline = new Float32Array(this.capacity * 4)
     this.shape = new Float32Array(this.capacity * 3)
-    this.geometry.setAttribute('aNode', new InstancedBufferAttribute(this.center, 4).setUsage(DynamicDrawUsage))
+    this.geometry.setAttribute('aNode', new InstancedBufferAttribute(this.centre, 4).setUsage(DynamicDrawUsage))
     this.geometry.setAttribute('aFill', new InstancedBufferAttribute(this.fill, 4).setUsage(DynamicDrawUsage))
     this.geometry.setAttribute('aOutline', new InstancedBufferAttribute(this.outline, 4).setUsage(DynamicDrawUsage))
     this.geometry.setAttribute('aShape', new InstancedBufferAttribute(this.shape, 3).setUsage(DynamicDrawUsage))
@@ -159,12 +159,12 @@ class BillboardBatch {
   push(point: ScreenNode) {
     const offset = this.count * 4
     const shape = this.count * 3
-    const color = getColor(point.color)
-    const outline = point.outline ? getColor(point.outline) : color
-    this.center[offset] = point.world.x
-    this.center[offset + 1] = point.world.y
-    this.center[offset + 2] = point.world.z
-    this.center[offset + 3] = point.scale
+    const color = getColour(point.color)
+    const outline = point.outline ? getColour(point.outline) : color
+    this.centre[offset] = point.world.x
+    this.centre[offset + 1] = point.world.y
+    this.centre[offset + 2] = point.world.z
+    this.centre[offset + 3] = point.scale
     this.fill[offset] = color.r
     this.fill[offset + 1] = color.g
     this.fill[offset + 2] = color.b
@@ -191,7 +191,7 @@ class BillboardBatch {
 
   clear() {
     for (const [name] of nodeAttributes) this.geometry.deleteAttribute(name)
-    this.center = new Float32Array()
+    this.centre = new Float32Array()
     this.fill = new Float32Array()
     this.outline = new Float32Array()
     this.shape = new Float32Array()
@@ -201,17 +201,17 @@ class BillboardBatch {
 }
 
 const nodeAttributes = [['aNode', 4], ['aFill', 4], ['aOutline', 4], ['aShape', 3]] as const
-const edgeAttributes = [['aStart', 3], ['aEnd', 3], ['aColor', 4], ['aStyle', 4]] as const
+const edgeAttributes = [['aStart', 3], ['aEnd', 3], ['aColour', 4], ['aStyle', 4]] as const
 
 const edgeVertex = /* glsl */ `
   ${depthShader}
   attribute vec3 aStart;
   attribute vec3 aEnd;
-  attribute vec4 aColor;
+  attribute vec4 aColour;
   attribute vec4 aStyle;
   uniform vec2 uViewport;
   uniform vec4 uProjection;
-  varying vec4 vColor;
+  varying vec4 vColour;
   varying vec3 vStyle;
   void main() {
     vec2 delta = (aEnd.xy - aStart.xy) * uViewport;
@@ -221,18 +221,18 @@ const edgeVertex = /* glsl */ `
     clip.xy += position.y * (aStyle.x + 1.) * normal / uViewport;
     gl_Position = vec4(clip, 1.);
     float depth = -(uProjection.y - clip.z * uProjection.w) / (clip.z * uProjection.z - uProjection.x);
-    vColor = vec4(aColor.rgb, aColor.a * max(aStyle.w, depthOpacity(depth)));
+    vColour = vec4(aColour.rgb, aColour.a * max(aStyle.w, depthOpacity(depth)));
     vStyle = vec3(position.y, aStyle.y + position.x * lengthPx, aStyle.z);
   }
 `
 
 const edgeFragment = /* glsl */ `
-  varying vec4 vColor;
+  varying vec4 vColour;
   varying vec3 vStyle;
   void main() {
-    float opacity = (1. - smoothstep(.63, 1., abs(vStyle.x))) * vColor.a;
+    float opacity = (1. - smoothstep(.63, 1., abs(vStyle.x))) * vColour.a;
     if (vStyle.z > .5) opacity *= 1. - smoothstep(3.8, 4.5, mod(vStyle.y, 8.));
-    gl_FragColor = vec4(vColor.rgb, opacity);
+    gl_FragColor = vec4(vColour.rgb, opacity);
     #include <colorspace_fragment>
   }
 `
@@ -280,7 +280,7 @@ class EdgeBatch {
     this.style = new Float32Array(this.capacity * 4)
     this.geometry.setAttribute('aStart', new InstancedBufferAttribute(this.start, 3).setUsage(DynamicDrawUsage))
     this.geometry.setAttribute('aEnd', new InstancedBufferAttribute(this.end, 3).setUsage(DynamicDrawUsage))
-    this.geometry.setAttribute('aColor', new InstancedBufferAttribute(this.color, 4).setUsage(DynamicDrawUsage))
+    this.geometry.setAttribute('aColour', new InstancedBufferAttribute(this.color, 4).setUsage(DynamicDrawUsage))
     this.geometry.setAttribute('aStyle', new InstancedBufferAttribute(this.style, 4).setUsage(DynamicDrawUsage))
   }
 
@@ -347,7 +347,7 @@ export interface RenderFrame {
   onLabelPlacements?: (labels: readonly GraphLabelPlacement[]) => void
 }
 
-type ThemeColors = Exclude<Theme, string>
+type ThemeColours = Exclude<Theme, string>
 type PickResult = { kind: 'node' | 'edge'; id: string } | null
 type ScreenNode = Projected & {
   node: GraphNode
@@ -366,9 +366,9 @@ type Segment = {
   x2: number; y2: number; z2: number
   id: string; width: number
 }
-type GroupCenter = { x: number; y: number; z: number; depth: number; count: number; color: string; label?: string }
+type GroupCentre = { x: number; y: number; z: number; depth: number; count: number; color: string; label?: string }
 
-const defaultThemes: Record<string, ThemeColors> = {
+const defaultThemes: Record<string, ThemeColours> = {
   dark: { background: '#0a0d15', edge: '#73829d', text: '#d8e0ee', selection: '#dffdfa', palette },
   light: { background: '#f5f7fb', edge: '#647694', text: '#26364f', selection: '#17396a',
     palette: ['#168b8a', '#3e74c4', '#805ac3', '#af4e83', '#bc732a', '#3f9461', '#207eac', '#879238'] },
@@ -431,13 +431,13 @@ export class GraphRenderer {
   private edgesIndexed = false
   private readonly largeNodes: ScreenNode[] = []
   private readonly related = new Set<string>()
-  private readonly groupCenters = new Map<string, GroupCenter>()
-  private readonly styledColors = new Map<string, string>()
+  private readonly groupCentres = new Map<string, GroupCentre>()
+  private readonly styledColours = new Map<string, string>()
   private readonly degrees = new Map<string, number>()
   private readonly routes: number[] = []
   private readonly phases: number[] = []
   private view: GraphView | undefined
-  private theme: ThemeColors = defaultThemes.dark
+  private theme: ThemeColours = defaultThemes.dark
   private currentTheme: Theme | undefined
   private width = 0
   private height = 0
@@ -522,13 +522,13 @@ export class GraphRenderer {
     }
   }
 
-  private groupColor(key: string): string {
-    const colors = this.theme.palette.length ? this.theme.palette : palette
-    let color = this.styledColors.get(key)
+  private groupColour(key: string): string {
+    const colours = this.theme.palette.length ? this.theme.palette : palette
+    let color = this.styledColours.get(key)
     if (!color) {
-      color = colors[hashString(key) % colors.length]
-      if (this.styledColors.size >= 4096) this.styledColors.clear()
-      this.styledColors.set(key, color)
+      color = colours[hashString(key) % colours.length]
+      if (this.styledColours.size >= 4096) this.styledColours.clear()
+      this.styledColours.set(key, color)
     }
     return color
   }
@@ -544,7 +544,7 @@ export class GraphRenderer {
     this.nodeCells.clear()
     this.largeNodes.length = 0
     this.canvasNodes.length = 0
-    this.groupCenters.clear()
+    this.groupCentres.clear()
     const perspective = camera instanceof PerspectiveCamera
     const projection = camera.projectionMatrix.elements
     const projectionScale = projection[5] * height / 2
@@ -557,7 +557,7 @@ export class GraphRenderer {
     const active = selected.size > 0 || frame.selectedEdge !== null
     const drift = effects.drift ? .38 : 0
     const defaultAnomaly = frame.appearance?.anomaly
-    const anomalyColor = frame.theme === 'light' ? '#b84351' : '#ff8b89'
+    const anomalyColour = frame.theme === 'light' ? '#b84351' : '#ff8b89'
     let nearest = Infinity
     let furthest = -Infinity
     let ordinaryNear = Infinity
@@ -620,8 +620,8 @@ export class GraphRenderer {
         : (point.radius * 2 + Math.log2(1 + degree) + importance + (node.anomaly ? 40 : 0))
       const group = node.groupId ?? node.parentId ?? node.type ?? ''
       point.color = node.anomaly
-        ? anomaly?.color ?? defaultAnomaly?.color ?? anomalyColor
-        : node.color || this.groupColor(group)
+        ? anomaly?.color ?? defaultAnomaly?.color ?? anomalyColour
+        : node.color || this.groupColour(group)
       const anomalyOutline = node.anomaly ? anomaly?.outline ?? defaultAnomaly?.outline ?? point.color : false
       point.outline = isSelected ? this.theme.selection : isHovered ? point.color : anomalyOutline || undefined
       point.dim = active && !isSelected && !isHovered && !highlighted ? node.anomaly ? .63 : .27 : 1
@@ -653,17 +653,17 @@ export class GraphRenderer {
   }
 
   private addToGroup(group: string, point: ScreenNode) {
-    let center = this.groupCenters.get(group)
-    if (!center) {
-      center = { x: 0, y: 0, z: 0, depth: 0, count: 0, color: this.groupColor(group) }
-      this.groupCenters.set(group, center)
+    let centre = this.groupCentres.get(group)
+    if (!centre) {
+      centre = { x: 0, y: 0, z: 0, depth: 0, count: 0, color: this.groupColour(group) }
+      this.groupCentres.set(group, centre)
     }
-    center.x += point.x
-    center.y += point.y
-    center.z += point.z
-    center.depth += point.depth
-    center.count++
-    if (point.node.id === group) center.label = point.node.label
+    centre.x += point.x
+    centre.y += point.y
+    centre.z += point.z
+    centre.depth += point.depth
+    centre.count++
+    if (point.node.id === group) centre.label = point.node.label
   }
 
   private drawEdges(frame: RenderFrame, webgl: boolean) {
@@ -697,9 +697,9 @@ export class GraphRenderer {
       const indirect = frame.highlightedEdges?.has(edge.id)
       const visible = !active || selected || outgoing || incoming || indirect
       const connectedToHover = frame.hovered === edge.source || frame.hovered === edge.target
-      const emphasized = selected || outgoing || incoming || indirect || connectedToHover
-      if (!emphasized && retainFraction < 1 && (index * .61803398875) % 1 >= retainFraction) continue
-      const showDirection = (showAllDirections || emphasized) && (edge.directed || edge.bidirectional)
+      const emphasised = selected || outgoing || incoming || indirect || connectedToHover
+      if (!emphasised && retainFraction < 1 && (index * .61803398875) % 1 >= retainFraction) continue
+      const showDirection = (showAllDirections || emphasised) && (edge.directed || edge.bidirectional)
       const confidence = clamp(finite(edge.confidence, 1), 0, 1)
       const inferred = /^(inferred|secondary)$/i.test(edge.type || '')
       const dashed = edge.dashed ?? (confidence < .62 || inferred)
@@ -825,7 +825,7 @@ export class GraphRenderer {
     if (webgl) {
       this.segmentStart.set(x1 / frame.width * 2 - 1, 1 - y1 / frame.height * 2, z1)
       this.segmentEnd.set(x2 / frame.width * 2 - 1, 1 - y2 / frame.height * 2, z2)
-      this.edgeBatch.push(this.segmentStart, this.segmentEnd, getColor(color), opacity, depthFloor, width, phase, dashed)
+      this.edgeBatch.push(this.segmentStart, this.segmentEnd, getColour(color), opacity, depthFloor, width, phase, dashed)
     } else if (this.ctx) {
       const ctx = this.ctx
       ctx.strokeStyle = color
@@ -884,11 +884,11 @@ export class GraphRenderer {
     for (const point of this.canvasNodes) {
       const key = point.node.groupId ?? point.node.parentId ?? point.node.type
       if (!key) continue
-      const center = this.groupCenters.get(key)
-      if (!center || center.count < 3) continue
+      const centre = this.groupCentres.get(key)
+      if (!centre || centre.count < 3) continue
       this.routePoint(0, point.x, point.y, point.z)
-      this.routePoint(1, center.x / center.count, center.y / center.count, center.z / center.count)
-      this.drawProjectedSegment(0, 1, frame, webgl, center.color, .11, 0, .7, '', 0, false)
+      this.routePoint(1, centre.x / centre.count, centre.y / centre.count, centre.z / centre.count)
+      this.drawProjectedSegment(0, 1, frame, webgl, centre.color, .11, 0, .7, '', 0, false)
     }
   }
 
@@ -933,9 +933,9 @@ export class GraphRenderer {
     const dense = this.canvasNodes.length > 350
     const active = frame.selected.size > 0 || frame.selectedEdge !== null
     for (const point of this.canvasNodes) {
-      const emphasized = point.priority >= 900
+      const emphasised = point.priority >= 900
       const relevant = !active || this.related.has(point.node.id) || frame.highlightedNodes?.has(point.node.id)
-      if (emphasized || (relevant && (point.node.anomaly || point.node.spatialRole === 'core' || point.radius > (dense ? 4.5 : 3.9) || (!dense && point.priority > 15)))) {
+      if (emphasised || (relevant && (point.node.anomaly || point.node.spatialRole === 'core' || point.radius > (dense ? 4.5 : 3.9) || (!dense && point.priority > 15)))) {
         this.labels.push(point)
       }
     }
@@ -944,22 +944,22 @@ export class GraphRenderer {
     ctx.textBaseline = 'middle'
     for (const point of this.labels) {
       if (used >= itemLimit) break
-      const emphasized = point.priority >= 900
-      if (!emphasized && frame.dimension === '3d' && this.findNode(point.x, point.y, 0)?.node.id !== point.node.id) continue
+      const emphasised = point.priority >= 900
+      if (!emphasised && frame.dimension === '3d' && this.findNode(point.x, point.y, 0)?.node.id !== point.node.id) continue
       const label = (point.node.label || point.node.id).slice(0, 80)
-      ctx.font = `${emphasized ? 600 : 500} ${emphasized ? 13 : 11}px system-ui, sans-serif`
+      ctx.font = `${emphasised ? 600 : 500} ${emphasised ? 13 : 11}px system-ui, sans-serif`
       const reserved = point.node.labelLeadingSpace ?? 0
       const leading = point.node.label?.trim() && Number.isFinite(reserved) ? Math.max(0, reserved) : 0
       const labelWidth = ctx.measureText(label).width + leading
       const right = point.x + point.radius + 6
       const x = right + labelWidth < frame.width - 5 ? right : point.x - point.radius - labelWidth - 6
       if (!this.reserveLabel(x, point.y, labelWidth, frame)) continue
-      ctx.globalAlpha = emphasized ? 1 : point.opacity * .82
+      ctx.globalAlpha = emphasised ? 1 : point.opacity * .82
       ctx.lineJoin = 'round'
-      ctx.lineWidth = emphasized ? 4.5 : 3
+      ctx.lineWidth = emphasised ? 4.5 : 3
       ctx.strokeStyle = this.theme.background
       ctx.strokeText(label, x + leading, point.y)
-      ctx.fillStyle = emphasized ? this.theme.selection : this.theme.text
+      ctx.fillStyle = emphasised ? this.theme.selection : this.theme.text
       ctx.fillText(label, x + leading, point.y)
       if (leading) placements?.push({ id: point.node.id, x, y: point.y, opacity: ctx.globalAlpha })
       used++
@@ -967,7 +967,7 @@ export class GraphRenderer {
     if (placements) frame.onLabelPlacements?.(placements)
     if (!frame.effects.groupLabels) return
     ctx.font = '600 10px system-ui, sans-serif'
-    for (const [key, group] of this.groupCenters) {
+    for (const [key, group] of this.groupCentres) {
       if (used >= itemLimit + 16) break
       if (group.count < 3) continue
       const label = (group.label || this.screenById.get(key)?.node.label || key).slice(0, 40)
@@ -1094,8 +1094,8 @@ export class GraphRenderer {
     if (frame.theme !== this.currentTheme) {
       this.currentTheme = frame.theme
       this.theme = typeof frame.theme === 'string' ? defaultThemes[frame.theme] : frame.theme
-      this.styledColors.clear()
-      this.scene.background = getColor(this.theme.background)
+      this.styledColours.clear()
+      this.scene.background = getColour(this.theme.background)
     }
     this.indexView(frame.view)
     this.resize(frame.width, frame.height, frame.quality)
@@ -1143,7 +1143,7 @@ export class GraphRenderer {
   private findNode(x: number, y: number, extra: number) {
     let match: ScreenNode | undefined
     let nearestDepth = Infinity
-    let nearestCenter = Infinity
+    let nearestCentre = Infinity
     const col = Math.floor(x / pickCell)
     const row = Math.floor(y / pickCell)
     for (let cx = col - 1; cx <= col + 1; cx++) {
@@ -1152,19 +1152,19 @@ export class GraphRenderer {
         if (!bucket) continue
         for (const p of bucket) {
           const distance = (x - p.x) ** 2 + (y - p.y) ** 2
-          if (p.z > nearestDepth || distance > (p.radius + extra) ** 2 || (p.z === nearestDepth && distance >= nearestCenter)) continue
+          if (p.z > nearestDepth || distance > (p.radius + extra) ** 2 || (p.z === nearestDepth && distance >= nearestCentre)) continue
           match = p
           nearestDepth = p.z
-          nearestCenter = distance
+          nearestCentre = distance
         }
       }
     }
     for (const p of this.largeNodes) {
       const distance = (x - p.x) ** 2 + (y - p.y) ** 2
-      if (p.z > nearestDepth || distance > (p.radius + extra) ** 2 || (p.z === nearestDepth && distance >= nearestCenter)) continue
+      if (p.z > nearestDepth || distance > (p.radius + extra) ** 2 || (p.z === nearestDepth && distance >= nearestCentre)) continue
       match = p
       nearestDepth = p.z
-      nearestCenter = distance
+      nearestCentre = distance
     }
     return match
   }
@@ -1265,8 +1265,8 @@ export class GraphRenderer {
     this.nodeCells.clear()
     this.edgeCells.clear()
     this.related.clear()
-    this.groupCenters.clear()
-    this.styledColors.clear()
+    this.groupCentres.clear()
+    this.styledColours.clear()
     this.degrees.clear()
     this.labelCells.clear()
     this.view = undefined

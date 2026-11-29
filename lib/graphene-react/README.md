@@ -1,6 +1,6 @@
 ![Graphene](https://raw.githubusercontent.com/reach-group/graphene/master/lib/graphene-react/assets/banner.svg)
 
-A customisable graph library for React and vanilla JavaScript. Visualization renders interactive 2D and 3D graphs using Three.js, with Canvas 2D fallback and worker-based layout. Tree Graph displays hierarchies with expandable HTML cards and SVG connectors.
+A customisable graph library for React and vanilla JavaScript. Visualisation renders interactive 2D and 3D graphs using Three.js, with Canvas 2D fallback and worker-based layout. Tree Graph displays hierarchies with expandable HTML cards and SVG connectors.
 
 ## Features
 
@@ -24,14 +24,14 @@ npm install @reach-group/graphene-react
 
 React applications require React 19 and React DOM. Vanilla JavaScript applications can use the `/core` entry point without React.
 
-## Visualization in React
+## Visualisation in React
 
 ```tsx
-import { GraphVisualization } from '@reach-group/graphene-react/visualization'
+import { GraphVisualisation } from '@reach-group/graphene-react/visualisation'
 
 export default function App() {
   return (
-    <GraphVisualization
+    <GraphVisualisation
       style={{ height: 500 }}
       dimension="3d"
       theme="dark"
@@ -66,7 +66,7 @@ export function ApplicationTree() {
 }
 ```
 
-Use `renderNode` for custom card content, `theme` for colors, and `animationDuration` for camera motion. Control expansion with `expanded` and `onToggle`. Both renderers accept a viewport handle for fit, centre, zoom, and reveal.
+Use `renderNode` for custom card content, `theme` for colours, and `animationDuration` for camera motion. Control expansion with `expanded` and `onToggle`. Both renderers accept a viewport handle for fit, centre, zoom, and reveal.
 
 ## JavaScript usage
 
@@ -87,7 +87,7 @@ const graph = new GrapheneCore(
 )
 ```
 
-## Visualization configuration
+## Visualisation configuration
 
 | Option | Description |
 |---|---|
@@ -100,7 +100,7 @@ const graph = new GrapheneCore(
 | `effects` | Animations and visual effects |
 | `filters` | Node and relationship visibility |
 
-## Visualization methods
+## Visualisation methods
 
 | Method | Description |
 |---|---|
@@ -127,7 +127,7 @@ npm run build
 
 ## Documentation
 
-See the [interactive API reference](https://reach-group.github.io/graphene/#api) and the public definitions for [Visualization options](https://github.com/reach-group/graphene/blob/master/lib/graphene-react/src/types.ts) and [Tree Graph props](https://github.com/reach-group/graphene/blob/master/lib/graphene-react/src/TreeGraph.tsx). The package provides ES module and CommonJS builds with TypeScript declarations.
+See the [interactive API reference](https://reach-group.github.io/graphene/#api) and the public definitions for [Visualisation options](https://github.com/reach-group/graphene/blob/master/lib/graphene-react/src/types.ts) and [Tree Graph props](https://github.com/reach-group/graphene/blob/master/lib/graphene-react/src/TreeGraph.tsx). The package provides ES module and CommonJS builds with TypeScript declarations.
 
 ## Licence
 

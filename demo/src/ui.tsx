@@ -137,13 +137,13 @@ export type Page = 'docs' | 'demo'
 
 const pages: { id: Page; href: string; label: string; short: string }[] = [
   { id: 'docs', href: '#docs', label: 'Documentation', short: 'Docs' },
-  { id: 'demo', href: '#visualization', label: 'View Demo', short: 'Demo' },
+  { id: 'demo', href: '#visualisation', label: 'View Demo', short: 'Demo' },
 ]
 
 /** Switches between the two renderer demos; both live under "View Demo" in the site nav. */
-export function DemoSwitch({ current }: { current: 'visualization' | 'tree' }) {
+export function DemoSwitch({ current }: { current: 'visualisation' | 'tree' }) {
   return <nav className="ui-segmented demo-switch" aria-label="Demos">
-    <a href="#visualization" aria-current={current === 'visualization' ? 'page' : undefined}>Visualisation</a>
+    <a href="#visualisation" aria-current={current === 'visualisation' ? 'page' : undefined}>Visualisation</a>
     <a href="#tree" aria-current={current === 'tree' ? 'page' : undefined}>Tree Graph</a>
   </nav>
 }

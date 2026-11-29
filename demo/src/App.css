@@ -1,4 +1,4 @@
-/* Playground: Visualization and Tree Graph share this shell. Tokens live in index.css. */
+/* Playground: Visualisation and Tree Graph share this shell. Tokens live in index.css. */
 .graph-demo {
   display: grid;
   grid-template-rows: var(--header) minmax(0, 1fr) 28px;

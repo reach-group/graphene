@@ -53,15 +53,15 @@ export function useTreeViewport(
     const ratio = scale / before.scale
     move({ scale, x: x - (x - before.x) * ratio, y: y - (y - before.y) * ratio, animate })
   }, [clamp, move])
-  const center = useCallback((box: TreeBox, scale: number, animate: boolean) => {
+  const centreBox = useCallback((box: TreeBox, scale: number, animate: boolean) => {
     move({ scale, x: w / 2 - (box.x + box.w / 2) * scale, y: h / 2 - (box.y + box.h / 2) * scale, animate })
   }, [h, move, w])
   const fitScale = useCallback((box: TreeBox, pad: number) =>
     Math.min((w - pad * 2) / Math.max(box.w, 1), (h - pad * 2) / Math.max(box.h, 1)), [h, w])
-  const fit = () => center(layout.bounds, clamp(Math.min(1, fitScale(layout.bounds, 48))), true)
+  const fit = () => centreBox(layout.bounds, clamp(Math.min(1, fitScale(layout.bounds, 48))), true)
   const centre = (id?: string) => {
     const box = layout.nodes.get(id ?? root) ?? layout.nodes.get(root)
-    if (box) center(box, current.current.scale, true)
+    if (box) centreBox(box, current.current.scale, true)
   }
   const reveal = useCallback((id: string) => {
     const box = layout.nodes.get(id)
@@ -74,8 +74,8 @@ export function useTreeViewport(
     const left = box.x * scale + x
     const top = box.y * scale + y
     if (scale >= 0.55 && left > 48 && top > 48 && left + box.w * scale < w - 48 && top + box.h * scale < h - 48) return
-    center(box, clamp(Math.max(scale, 0.8)), true)
-  }, [center, clamp, h, layout, w])
+    centreBox(box, clamp(Math.max(scale, 0.8)), true)
+  }, [centreBox, clamp, h, layout, w])
 
   const pin = useCallback((id: string, loading: boolean) => {
     const box = layout.nodes.get(id)

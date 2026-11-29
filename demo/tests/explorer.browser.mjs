@@ -56,7 +56,7 @@ try {
     const page = await browser.newPage({ viewport, colorScheme: 'dark', hasTouch: viewport.width < 500 })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    await page.goto(base + "#visualization")
+    await page.goto(base + "#visualisation")
     await page.getByRole('heading', { name: 'Atlas Checkout' }).waitFor()
     const graph = page.getByRole('region', { name: 'Interactive graph' })
     const settings = page.getByRole('button', { name: 'Graph settings' })
@@ -91,7 +91,7 @@ try {
     await page.getByText('Filters', { exact: true }).click()
     await page.getByRole('checkbox', { name: 'Show priority nodes', exact: true }).uncheck()
     await page.getByText('496 nodes visible', { exact: true }).waitFor()
-    await page.getByLabel('Color by', { exact: true }).selectOption('priority')
+    await page.getByLabel('Colour by', { exact: true }).selectOption('priority')
     await page.getByRole('button', { name: '2-hop links' }).click()
     await page.keyboard.press('Escape')
     assert.equal(await sidebar.isVisible(), false)
@@ -114,7 +114,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
+  // Links using the previous spelling still open the playground.
   await page.goto(base + "#visualization")
+  await page.getByRole('region', { name: 'Graph visualisation' }).waitFor()
+  await page.goto(base + "#visualisation")
   await page.getByRole('button', { name: 'Graph settings' }).click()
   await page.getByRole('checkbox', { name: 'Custom label content' }).check()
   const label = page.locator('.graph-demo__label-dot')
